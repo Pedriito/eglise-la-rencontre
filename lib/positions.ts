@@ -1,10 +1,11 @@
 /** Postes qui acceptent plusieurs bénévoles sur un même service.
  *
- *  Miroir exact de la migration 012 (`UPDATE positions SET allow_multiple = true WHERE name IN
- *  ('Chorale', 'Choriste')`). Sert de repli quand la colonne `allow_multiple` n'existe pas en
- *  base (migration non appliquée) : sans lui, le desktop n'offrirait plus aucun créneau pour
- *  ajouter un deuxième choriste, alors que le formulaire mobile le permet. */
-export const MULTI_POSITION_NAMES: readonly string[] = ['Chorale', 'Choriste']
+ *  Miroir des migrations 012 (`UPDATE positions SET allow_multiple = true WHERE name IN
+ *  ('Chorale', 'Choriste')`) et 023 (poste « Cadreur » de l'équipe Production). Sert de repli
+ *  quand la colonne `allow_multiple` n'existe pas en base (migration non appliquée) : sans lui,
+ *  le desktop n'offrirait plus aucun créneau pour ajouter un deuxième choriste (ou cadreur),
+ *  alors que le formulaire mobile le permet. */
+export const MULTI_POSITION_NAMES: readonly string[] = ['Chorale', 'Choriste', 'Cadreur']
 
 export function isMultiPositionName(name: string): boolean {
   return MULTI_POSITION_NAMES.includes(name)
