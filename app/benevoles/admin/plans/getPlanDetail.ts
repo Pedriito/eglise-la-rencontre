@@ -11,8 +11,8 @@ const TEAM_COLUMNS = 'id, name, allows_guests, is_coordination, hide_positions, 
 /** Équipes et postes. `allow_multiple` (migration 012) n'existe pas forcément en base : la
  *  sélectionner quand la colonne manque ferait échouer TOUTE la requête (équipes vides pendant
  *  5 min de cache). On tente donc avec, et on retombe sur la sélection sans elle si la base la
- *  refuse — `withAllowMultiple` reconstitue alors le drapeau par nom de poste (Chorale/Choriste),
- *  exactement comme la migration le ferait. */
+ *  refuse — `withAllowMultiple` complète dans tous les cas le drapeau par nom de poste et d'équipe
+ *  (voir lib/positions.ts). */
 async function fetchTeamsWithPositions(admin: ReturnType<typeof createAdminClient>) {
   const withFlag = await admin
     .from('teams')
@@ -25,7 +25,7 @@ async function fetchTeamsWithPositions(admin: ReturnType<typeof createAdminClien
   return {
     ...res,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    data: res.data?.map((t: any) => ({ ...t, positions: withAllowMultiple(t.positions ?? []) })) ?? res.data,
+    data: res.data?.map((t: any) => ({ ...t, positions: withAllowMultiple(t.positions ?? [], t.name) })) ?? res.data,
   }
 }
 

@@ -1,3 +1,4 @@
+import { ActionButton } from '@/app/components/ActionButton'
 import { login } from './actions'
 import Link from 'next/link'
 import { FirstLoginButton } from './FirstLoginButton'
@@ -78,12 +79,12 @@ export default function LoginPage({
 
             <ErrorMessage searchParams={searchParams} />
 
-            <button
+            <ActionButton
               type="submit"
               className="w-full py-3 bg-teal text-white rounded-lg font-sans text-sm font-medium hover:bg-teal-dark transition-colors"
             >
               Se connecter
-            </button>
+            </ActionButton>
           </form>
 
           <div className="mt-5 pt-5 border-t border-teal/10">

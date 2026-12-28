@@ -1,5 +1,7 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
+import { IconDocument, IconTrash } from '@/app/benevoles/_components/Icons'
 import { useState, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { saveSermonRecord, deleteSermon } from './sermon-actions'
@@ -61,23 +63,22 @@ export default function SermonSection({ planId, initial, canManage }: Props) {
 
       {sermons.map(sermon => (
         <div key={sermon.id} className="bg-white rounded-xl border border-teal/20 flex items-center gap-3 px-4 py-3">
-          <div className="w-9 h-9 rounded-lg bg-red-50 flex items-center justify-center shrink-0">
-            <svg className="w-5 h-5 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-            </svg>
+          <div className="w-9 h-9 rounded-lg bg-teal/10 flex items-center justify-center shrink-0">
+            <IconDocument className="w-5 h-5 text-teal" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="font-sans text-sm text-dark font-medium truncate">{sermon.title}</p>
             <a href={sermon.url} target="_blank" rel="noopener noreferrer"
               className="font-sans text-xs text-teal/70 hover:text-teal truncate block">
-              Voir le PDF ↗
+              Voir le PDF →
             </a>
           </div>
           {canManage && (
-            <button onClick={() => handleDelete(sermon)}
-              className="text-dark/25 hover:text-red-400 transition-colors font-sans text-lg leading-none shrink-0">
-              ×
-            </button>
+            <ActionButton onClick={() => handleDelete(sermon)}
+              aria-label="Supprimer"
+              className="w-11 h-11 -my-1.5 -mr-2 flex items-center justify-center rounded-xl text-red-500 hover:text-red-600 active:bg-red-50 transition-colors shrink-0">
+              <IconTrash className="w-5 h-5" />
+            </ActionButton>
           )}
         </div>
       ))}

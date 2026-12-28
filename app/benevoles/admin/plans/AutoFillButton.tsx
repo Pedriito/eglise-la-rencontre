@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { computeAutoFillProposal } from './autofill/computeAutoFill'
@@ -221,14 +222,15 @@ export function AutoFillButton({ ledTeamsOnly = false, teams = [] }: {
                 </fieldset>
               )}
               {error && <p className="font-sans text-xs text-red-500">{error}</p>}
-              <button
+              <ActionButton
+                busy={step === 'loading'} inline
                 type="button"
                 onClick={generate}
                 disabled={step === 'loading' || (teams.length > 0 && selectedTeamIds.length === 0)}
                 className="w-full py-3 bg-teal text-white rounded-lg font-sans text-sm font-semibold hover:bg-teal-dark transition-colors disabled:opacity-60"
               >
                 {step === 'loading' ? 'Génération…' : 'Générer'}
-              </button>
+              </ActionButton>
             </div>
           )}
 
@@ -316,14 +318,15 @@ export function AutoFillButton({ ledTeamsOnly = false, teams = [] }: {
                   <button type="button" onClick={close} className="flex-1 py-3 border border-teal/30 text-dark/60 rounded-lg font-sans text-sm hover:bg-teal-50 transition-colors">
                     Annuler
                   </button>
-                  <button
+                  <ActionButton
+                    busy={step === 'saving'} inline
                     type="button"
                     onClick={validate}
                     disabled={step === 'saving' || proposals.length === 0}
                     className="flex-1 py-3 bg-teal text-white rounded-lg font-sans text-sm font-semibold hover:bg-teal-dark transition-colors disabled:opacity-60"
                   >
                     {step === 'saving' ? 'Validation…' : `Valider (${proposals.length})`}
-                  </button>
+                  </ActionButton>
                 </div>
               </div>
             </>

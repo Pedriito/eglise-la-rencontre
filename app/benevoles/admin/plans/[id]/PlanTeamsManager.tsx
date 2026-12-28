@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { setPlanTeams } from '../actions'
 import type { TeamProgress } from '../teamProgress'
@@ -114,14 +115,15 @@ export function PlanTeamsManager({ planId, teams, currentTeamIds, progress, pend
             <p className="font-sans text-xs text-dark/50">Aucune sélection : toutes les équipes seront affichées.</p>
           )}
           <div className="flex gap-2">
-            <button
+            <ActionButton
+              pending={isPending} inline
               type="button"
               onClick={handleSave}
               disabled={isPending}
               className="flex-1 min-h-11 rounded-lg bg-teal-dark text-white font-sans text-sm font-semibold disabled:opacity-50 transition-opacity"
             >
               {isPending ? 'Enregistrement…' : 'Enregistrer'}
-            </button>
+            </ActionButton>
             <button
               type="button"
               onClick={() => setOpen(false)}

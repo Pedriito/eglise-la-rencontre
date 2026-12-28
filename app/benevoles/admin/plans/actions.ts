@@ -309,6 +309,29 @@ export async function copyPlan(
   return { ok: true }
 }
 
+/** Contrôle serveur du poste visé : il existe, n'est pas archivé et appartient bien à l'équipe
+ *  annoncée (page périmée ou requête forgée). En cas d'erreur de lecture, on refuse. */
+async function checkPosition(
+  admin: ReturnType<typeof createAdminClient>,
+  positionId: string | null,
+  teamId: string | null,
+): Promise<{ refusal: string; name: null } | { refusal: null; name: string | null }> {
+  if (!positionId) return { refusal: null, name: null }
+  const { data, error } = await admin.from('positions').select('name, team_id, archived').eq('id', positionId).single()
+  if (error || !data) return { refusal: 'Poste introuvable : affectation refusée.', name: null }
+  if (data.archived) return { refusal: "Ce poste n'est plus proposé : affectation refusée.", name: null }
+  if (teamId && data.team_id !== teamId) return { refusal: "Ce poste n'appartient pas à cette équipe : affectation refusée.", name: null }
+  return { refusal: null, name: data.name as string }
+}
+
+/** Message lisible quand la base refuse l'affectation (la contrainte d'unicité bloque les doublons). */
+function assignmentErrorMessage(error: { code?: string; message: string }, userId: string): string {
+  if (error.code !== '23505') return error.message
+  return userId === INVITE_EXT_ID
+    ? 'Un invité externe occupe déjà ce poste sur ce service.'
+    : 'Cette personne est déjà affectée à ce poste sur ce service.'
+}
+
 export async function addAssignment(formData: FormData) {
   const { admin } = await requireAdmin()
   const planId = formData.get('plan_id') as string
@@ -319,10 +342,13 @@ export async function addAssignment(formData: FormData) {
 
   if (!userId || userId === '') redirect(returnTo)
 
+  const position = await checkPosition(admin, positionId, teamId)
+  if (position.refusal !== null) redirect(withParam(returnTo, 'error', encodeURIComponent(position.refusal)))
+
   if (userId === INVITE_EXT_ID) {
     const externalName = (formData.get('external_name') as string)?.trim() || null
     const externalEmail = (formData.get('external_email') as string)?.trim() || null
-    await admin.from('plan_assignments').insert({
+    const { error: inviteError } = await admin.from('plan_assignments').insert({
       plan_id: planId,
       user_id: userId,
       position_id: positionId,
@@ -331,6 +357,7 @@ export async function addAssignment(formData: FormData) {
       external_name: externalName,
       external_email: externalEmail,
     })
+    if (inviteError) redirect(withParam(returnTo, 'error', encodeURIComponent(assignmentErrorMessage(inviteError, userId))))
   } else {
     // Garde-fou serveur : ni l'option grisée ni l'avertissement du formulaire ne suffisent (page
     // périmée, requête forgée) — une indisponibilité déclarée interdit toujours l'affectation.
@@ -344,22 +371,17 @@ export async function addAssignment(formData: FormData) {
       team_id: teamId,
       status: 'pending',
     })
-    if (insertError) redirect(withParam(returnTo, 'error', encodeURIComponent(insertError.message)))
+    if (insertError) redirect(withParam(returnTo, 'error', encodeURIComponent(assignmentErrorMessage(insertError, userId))))
 
     // Notification push si l'utilisateur a activé les notifs
-    const [{ data: plan }, { data: position }] = await Promise.all([
-      admin.from('plans').select('title, service_date').eq('id', planId).single(),
-      positionId
-        ? admin.from('positions').select('name').eq('id', positionId).single()
-        : Promise.resolve({ data: null }),
-    ])
+    const { data: plan } = await admin.from('plans').select('title, service_date').eq('id', planId).single()
 
     if (plan) {
       const date = new Date(plan.service_date).toLocaleDateString('fr-FR', {
         timeZone: 'Europe/Paris',
         weekday: 'long', day: 'numeric', month: 'long',
       })
-      const role = (position as { name: string } | null)?.name ?? null
+      const role = position.name
       await sendPushToUser(userId, {
         title: '📋 Tu as été planifié·e',
         body: role
@@ -463,6 +485,9 @@ export async function addAssignmentAsync(input: {
   const { admin } = await requireAdmin()
   const { planId, userId, positionId = null, teamId = null, externalName = null, externalEmail = null } = input
 
+  const position = await checkPosition(admin, positionId, teamId)
+  if (position.refusal !== null) return { ok: false, error: position.refusal }
+
   if (userId === INVITE_EXT_ID) {
     const { error } = await admin.from('plan_assignments').insert({
       plan_id: planId,
@@ -473,7 +498,7 @@ export async function addAssignmentAsync(input: {
       external_name: externalName?.trim() || null,
       external_email: externalEmail?.trim() || null,
     })
-    if (error) return { ok: false, error: error.message }
+    if (error) return { ok: false, error: assignmentErrorMessage(error, userId) }
   } else {
     const refusal = await refusalIfUnavailable(admin, planId, [userId])
     if (refusal) return { ok: false, error: refusal }
@@ -485,24 +510,19 @@ export async function addAssignmentAsync(input: {
       team_id: teamId,
       status: 'pending',
     })
-    if (error) return { ok: false, error: error.message }
+    if (error) return { ok: false, error: assignmentErrorMessage(error, userId) }
 
     // La notification push est un bonus non-bloquant : l'affectation est déjà enregistrée
     // à ce stade, une erreur ici (VAPID, réseau...) ne doit jamais faire échouer l'action.
     try {
-      const [{ data: plan }, { data: position }] = await Promise.all([
-        admin.from('plans').select('title, service_date').eq('id', planId).single(),
-        positionId
-          ? admin.from('positions').select('name').eq('id', positionId).single()
-          : Promise.resolve({ data: null }),
-      ])
+      const { data: plan } = await admin.from('plans').select('title, service_date').eq('id', planId).single()
 
       if (plan) {
         const date = new Date(plan.service_date).toLocaleDateString('fr-FR', {
           timeZone: 'Europe/Paris',
           weekday: 'long', day: 'numeric', month: 'long',
         })
-        const role = (position as { name: string } | null)?.name ?? null
+        const role = position.name
         await sendPushToUser(userId, {
           title: '📋 Tu as été planifié·e',
           body: role

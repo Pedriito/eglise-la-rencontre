@@ -1,3 +1,5 @@
+import { parisDay } from './availability'
+
 /**
  * Convertit une heure locale "naïve" (Europe/Paris, sans indication de fuseau — ex : celle
  * envoyée par un `<input type="datetime-local">`, ou construite à la main par concaténation de
@@ -41,4 +43,15 @@ export function parisLocalToUtcIso(naiveLocal: string): string {
 
   const offsetMs = parisReadAsUtc - guessUtc.getTime()
   return new Date(guessUtc.getTime() - offsetMs).toISOString()
+}
+
+/**
+ * Nombre de jours calendaires (heure de Paris) entre `now` et `iso` : 0 = aujourd'hui, 1 = demain.
+ *
+ * On compare des dates et non des durées : un service samedi à 19h30 est « dans 5 jours » tout le
+ * lundi, le matin comme le soir.
+ */
+export function parisDaysUntil(iso: string, now: Date = new Date()): number {
+  const dayStart = (instant: string) => Date.parse(parisDay(instant))
+  return Math.round((dayStart(iso) - dayStart(now.toISOString())) / 86_400_000)
 }

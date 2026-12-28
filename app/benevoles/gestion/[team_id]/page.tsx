@@ -1,3 +1,4 @@
+import { ActionButton } from '@/app/components/ActionButton'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -152,9 +153,9 @@ export default async function GestionTeamPage({
                         <form action={deleteDecision}>
                           <input type="hidden" name="decision_id" value={d.id} />
                           <input type="hidden" name="team_id" value={team_id} />
-                          <button type="submit" aria-label="Supprimer" className="text-dark/20 hover:text-red-400 transition-colors text-xl leading-none shrink-0">
+                          <ActionButton type="submit" aria-label="Supprimer" className="text-dark/20 hover:text-red-400 transition-colors text-xl leading-none shrink-0">
                             ×
-                          </button>
+                          </ActionButton>
                         </form>
                       </div>
                       {d.context && (
@@ -199,9 +200,9 @@ export default async function GestionTeamPage({
                         <form action={deleteDecision}>
                           <input type="hidden" name="decision_id" value={d.id} />
                           <input type="hidden" name="team_id" value={team_id} />
-                          <button type="submit" aria-label="Supprimer" className="text-dark/15 hover:text-red-400 transition-colors text-lg leading-none shrink-0">
+                          <ActionButton type="submit" aria-label="Supprimer" className="text-dark/15 hover:text-red-400 transition-colors text-lg leading-none shrink-0">
                             ×
-                          </button>
+                          </ActionButton>
                         </form>
                       </div>
                     </div>
@@ -232,7 +233,7 @@ export default async function GestionTeamPage({
                       <input type="hidden" name="task_id" value={t.id} />
                       <input type="hidden" name="current_status" value="todo" />
                       <input type="hidden" name="team_id" value={team_id} />
-                      <button
+                      <ActionButton
                         type="submit"
                         className="w-5 h-5 rounded-full border-2 border-teal/30 hover:border-teal hover:bg-teal/10 transition-colors"
                         title="Marquer comme fait"
@@ -256,7 +257,7 @@ export default async function GestionTeamPage({
                     <form action={deleteTask} className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
                       <input type="hidden" name="task_id" value={t.id} />
                       <input type="hidden" name="team_id" value={team_id} />
-                      <button type="submit" aria-label="Supprimer" className="text-dark/20 hover:text-red-400 transition-colors text-xl leading-none">×</button>
+                      <ActionButton type="submit" aria-label="Supprimer" className="text-dark/20 hover:text-red-400 transition-colors text-xl leading-none">×</ActionButton>
                     </form>
                   </div>
                 )
@@ -274,13 +275,13 @@ export default async function GestionTeamPage({
                       <input type="hidden" name="task_id" value={t.id} />
                       <input type="hidden" name="current_status" value="done" />
                       <input type="hidden" name="team_id" value={team_id} />
-                      <button
+                      <ActionButton
                         type="submit"
                         className="w-5 h-5 rounded-full bg-teal/20 border-2 border-teal/40 flex items-center justify-center text-teal/70 text-xs hover:bg-teal/10 transition-colors"
                         title="Remettre à faire"
                       >
                         ✓
-                      </button>
+                      </ActionButton>
                     </form>
                     <div className="flex-1 min-w-0">
                       <p className="font-sans text-sm text-dark/35 line-through">{t.title}</p>
@@ -291,7 +292,7 @@ export default async function GestionTeamPage({
                     <form action={deleteTask} className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
                       <input type="hidden" name="task_id" value={t.id} />
                       <input type="hidden" name="team_id" value={team_id} />
-                      <button type="submit" aria-label="Supprimer" className="text-dark/15 hover:text-red-400 transition-colors text-xl leading-none">×</button>
+                      <ActionButton type="submit" aria-label="Supprimer" className="text-dark/15 hover:text-red-400 transition-colors text-xl leading-none">×</ActionButton>
                     </form>
                   </div>
                 )

@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { deleteBenevole, resendInviteFromList } from './actions'
@@ -34,14 +35,15 @@ function ResendButton({ benevoleId, onSuccess }: { benevoleId: string; onSuccess
 
   return (
     <div className="relative">
-      <button
+      <ActionButton
+        pending={pending}
         onClick={handleClick}
         disabled={pending}
         title="Renvoyer l'invitation"
         className="text-2xl text-teal/50 hover:text-teal transition-colors leading-none cursor-pointer disabled:opacity-40"
       >
-        {pending ? '…' : <IconEnvelope className="w-4 h-4" />}
-      </button>
+        <IconEnvelope className="w-4 h-4" />
+      </ActionButton>
       {error && (
         <div className="absolute right-0 top-8 z-10 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-xs text-red-600 font-sans whitespace-nowrap shadow">
           {error}
@@ -150,9 +152,9 @@ export function BenevoleList({ benevoles }: { benevoles: Benevole[] }) {
                         <span className="text-xs text-dark/50 font-sans">Confirmer ?</span>
                         <form action={deleteBenevole}>
                           <input type="hidden" name="user_id" value={b.id} />
-                          <button type="submit" className="text-xs text-red-500 hover:text-red-600 font-sans font-medium cursor-pointer">
+                          <ActionButton type="submit" className="text-xs text-red-500 hover:text-red-600 font-sans font-medium cursor-pointer">
                             Oui, supprimer
-                          </button>
+                          </ActionButton>
                         </form>
                         <button onClick={() => setConfirmId(null)} className="text-xs text-dark/40 hover:text-dark font-sans cursor-pointer">
                           Annuler
@@ -230,9 +232,9 @@ export function BenevoleList({ benevoles }: { benevoles: Benevole[] }) {
                     <div className="flex flex-col items-end gap-1">
                       <form action={deleteBenevole}>
                         <input type="hidden" name="user_id" value={b.id} />
-                        <button type="submit" className="text-xs text-red-500 hover:text-red-600 font-sans font-medium cursor-pointer">
+                        <ActionButton type="submit" className="text-xs text-red-500 hover:text-red-600 font-sans font-medium cursor-pointer">
                           Supprimer
-                        </button>
+                        </ActionButton>
                       </form>
                       <button onClick={() => setConfirmId(null)} className="text-xs text-dark/40 hover:text-dark font-sans cursor-pointer">
                         Annuler

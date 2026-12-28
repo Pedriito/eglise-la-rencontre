@@ -1,5 +1,7 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
+import { IconPlay, IconTrash } from '@/app/benevoles/_components/Icons'
 import { useState, useTransition } from 'react'
 import Image from 'next/image'
 import { addVideo, deleteVideo } from './video-actions'
@@ -61,7 +63,7 @@ export default function VideoSection({ planId, initial, canManage }: Props) {
               <Image src={thumb} alt="" width={80} height={44} className="w-20 h-11 object-cover rounded-lg shrink-0 bg-dark/10" />
             ) : (
               <div className="w-20 h-11 rounded-lg bg-dark/10 flex items-center justify-center shrink-0">
-                <span className="text-dark/30 text-xs">▶</span>
+                <IconPlay className="w-5 h-5 text-dark/40" />
               </div>
             )}
             {/* Infos */}
@@ -76,14 +78,15 @@ export default function VideoSection({ planId, initial, canManage }: Props) {
             </div>
             {/* Actions */}
             {canManage && (
-              <button
+              <ActionButton
+                pending={isPending}
                 onClick={() => handleDelete(item.id)}
                 disabled={isPending}
-                className="text-dark/25 hover:text-red-400 transition-colors font-sans text-lg leading-none shrink-0"
+                className="w-11 h-11 -my-1.5 -mr-2 flex items-center justify-center rounded-xl text-red-500 hover:text-red-600 active:bg-red-50 transition-colors shrink-0"
                 title="Supprimer"
               >
-                ×
-              </button>
+                <IconTrash className="w-5 h-5" />
+              </ActionButton>
             )}
           </div>
         )
@@ -113,13 +116,14 @@ export default function VideoSection({ planId, initial, canManage }: Props) {
               >
                 Annuler
               </button>
-              <button
+              <ActionButton
+                pending={isPending}
                 onClick={validateAndAdd}
                 disabled={!newUrl.trim() || isPending}
                 className="flex-1 py-1.5 rounded-lg bg-teal text-white font-sans text-xs font-medium hover:bg-teal/90 disabled:opacity-40"
               >
                 + Ajouter
-              </button>
+              </ActionButton>
             </div>
           </div>
         ) : (

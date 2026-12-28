@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { saveSchedule, deleteSchedule } from './actions'
 import type { ChurchSchedule } from '@/lib/churchSettings'
@@ -62,13 +63,14 @@ export default function SchedulesManager({ initial }: Props) {
                 >
                   Modifier
                 </button>
-                <button
+                <ActionButton
+                  pending={isPending}
                   onClick={() => handleDelete(s.id)}
                   disabled={isPending}
                   className="px-3 py-1.5 rounded-lg border border-red-100 font-sans text-xs text-red-400 hover:bg-red-50"
                 >
                   Supprimer
-                </button>
+                </ActionButton>
               </div>
             </div>
           )}
@@ -147,10 +149,11 @@ function ScheduleForm({
           className="flex-1 py-2 rounded-lg border border-teal/20 font-sans text-xs text-dark/60 hover:bg-teal/5">
           Annuler
         </button>
-        <button type="submit" disabled={isPending}
+        <ActionButton
+          pending={isPending} type="submit" disabled={isPending}
           className="flex-1 py-2 rounded-lg bg-teal text-white font-sans text-xs font-medium hover:bg-teal/90 disabled:opacity-40">
           Enregistrer
-        </button>
+        </ActionButton>
       </div>
     </form>
   )

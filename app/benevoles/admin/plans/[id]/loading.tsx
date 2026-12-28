@@ -5,7 +5,7 @@ export default function Loading() {
       <div className="lg:hidden bg-teal-50 min-h-screen animate-pulse">
         <div
           className="px-4 pb-3 flex items-center justify-between"
-          style={{ paddingTop: 'max(env(safe-area-inset-top, 0px) + 12px, 52px)' }}
+          style={{ paddingTop: 'max(var(--safe-top) + 12px, 52px)' }}
         >
           <div className="w-9 h-9 rounded-full bg-white/60 shrink-0" />
           <div className="h-9 w-24 rounded-full bg-teal/20" />

@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -186,10 +187,10 @@ export function BenevoleNav({ permission, firstName, lastName }: Props) {
             </div>
           </Link>
           <form action={logout}>
-            <button type="submit" className="w-full mt-1 flex items-center gap-2 px-2 py-1.5 rounded-lg text-white/40 hover:text-white/80 hover:bg-white/5 font-sans text-xs transition-colors">
+            <ActionButton type="submit" className="w-full mt-1 flex items-center gap-2 px-2 py-1.5 rounded-lg text-white/40 hover:text-white/80 hover:bg-white/5 font-sans text-xs transition-colors">
               <IconLogout className="w-3.5 h-3.5" />
               Déconnexion
-            </button>
+            </ActionButton>
           </form>
         </div>
       </aside>

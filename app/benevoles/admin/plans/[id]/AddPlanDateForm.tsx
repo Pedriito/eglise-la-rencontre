@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { duplicatePlanToDate } from '../actions'
 
@@ -55,13 +56,14 @@ export function AddPlanDateForm({ planId, currentServiceDate }: Props) {
             onChange={() => setError(null)}
             className="px-3 py-1.5 rounded-lg border border-white/30 bg-white/10 text-white font-sans text-xs focus:outline-none focus:border-white/60 placeholder:text-white/30"
           />
-          <button
+          <ActionButton
+            pending={isPending} inline
             type="submit"
             disabled={isPending}
             className="px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white font-sans text-xs font-semibold rounded-lg transition-colors disabled:opacity-50"
           >
             {isPending ? 'Création…' : 'Créer →'}
-          </button>
+          </ActionButton>
           <button
             type="button"
             onClick={() => { setOpen(false); setError(null) }}

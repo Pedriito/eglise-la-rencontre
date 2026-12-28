@@ -140,8 +140,7 @@ describe('ExcludePositionButton — masquer / réafficher un poste', () => {
     fireEvent.click(button)
 
     expect(button).toBeDisabled()
-    expect(button).toHaveTextContent('…')
-    expect(button).not.toHaveTextContent('×')
+    expect(button).toHaveAttribute('aria-busy', 'true')
 
     await act(async () => {
       pending.resolve({ ok: true })

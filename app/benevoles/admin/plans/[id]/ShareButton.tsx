@@ -1,5 +1,7 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
+import { IconCheck, IconClose, IconLink, IconRefresh } from '@/app/benevoles/_components/Icons'
 import { useState, useTransition } from 'react'
 import Image from 'next/image'
 import { getOrCreateShareToken, regenerateShareToken } from './share-actions'
@@ -44,14 +46,15 @@ export default function ShareButton({ planId }: Props) {
 
   return (
     <>
-      <button
+      <ActionButton
+        pending={isPending}
         onClick={handleOpen}
         className="px-3 py-1.5 rounded-lg border border-teal/30 bg-white hover:bg-teal/5 font-sans text-xs text-dark/60 hover:text-teal transition-colors flex items-center gap-1.5"
         title="Partager la setlist avec des musiciens invités"
       >
-        <span>🔗</span>
+        <IconLink className="w-4 h-4" />
         <span>Partager</span>
-      </button>
+      </ActionButton>
 
       {open && (
         <div
@@ -67,7 +70,7 @@ export default function ShareButton({ planId }: Props) {
                   Musiciens invités — sans compte requis
                 </p>
               </div>
-              <button onClick={() => setOpen(false)} className="text-dark/30 hover:text-dark text-xl leading-none mt-0.5">×</button>
+              <button onClick={() => setOpen(false)} aria-label="Fermer" className="w-11 h-11 -mt-2.5 -mr-3 shrink-0 flex items-center justify-center text-dark/40 hover:text-dark"><IconClose className="w-5 h-5" /></button>
             </div>
 
             {isPending && !token ? (
@@ -98,7 +101,7 @@ export default function ShareButton({ planId }: Props) {
                       copied ? 'bg-green-500 text-white' : 'bg-teal text-white hover:bg-teal/90'
                     }`}
                   >
-                    {copied ? '✓ Copié' : 'Copier'}
+                    {copied ? <span className="inline-flex items-center gap-1"><IconCheck className="w-3.5 h-3.5" /> Copié</span> : 'Copier'}
                   </button>
                 </div>
 
@@ -107,13 +110,14 @@ export default function ShareButton({ planId }: Props) {
                 </p>
 
                 {/* Révoquer */}
-                <button
+                <ActionButton
+                  pending={isPending}
                   onClick={handleRegenerate}
                   disabled={isPending}
-                  className="w-full py-2 rounded-lg border border-red-200 font-sans text-xs text-red-400 hover:bg-red-50 transition-colors disabled:opacity-40"
+                  className="w-full py-2 flex items-center justify-center gap-1.5 rounded-lg border border-red-200 font-sans text-xs text-red-400 hover:bg-red-50 transition-colors disabled:opacity-40"
                 >
-                  🔄 Révoquer et générer un nouveau lien
-                </button>
+                  <IconRefresh className="w-3.5 h-3.5" /> Révoquer et générer un nouveau lien
+                </ActionButton>
               </>
             ) : (
               <p className="font-sans text-sm text-red-400 text-center py-4">Erreur lors de la génération.</p>
