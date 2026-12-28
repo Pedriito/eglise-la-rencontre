@@ -1,0 +1,89 @@
+/* Masqué par défaut : sans JavaScript, ou une fois l'animation vue, l'écran n'existe pas. */
+.ecran {
+  --trait-debut: 0.25s;
+  --trait-duree: 1.7s;
+  --frappe-debut: 2s;
+  --frappe-lettre: 0.07s;
+
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.25rem, 4vmin, 2.25rem);
+  background: var(--color-teal, #5A9EA6);
+  color: #fff;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ecran[data-etat] { display: flex; }
+.ecran[data-etat='joue'] { animation: sortie 0.45s ease-in 3.7s forwards; }
+.ecran[data-etat='sortie'] { animation: sortie 0.2s ease-out forwards; }
+
+.logo {
+  width: min(68vw, 26rem);
+  height: auto;
+  overflow: visible;
+}
+
+/* Le motif dépasse 1 pour qu'aucun point n'apparaisse au départ avant que le trait commence. */
+.trait {
+  stroke: currentColor;
+  stroke-width: 23.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  animation:
+    apparait 0.01s linear var(--trait-debut) forwards,
+    dessine var(--trait-duree) cubic-bezier(0.45, 0.05, 0.3, 1) var(--trait-debut) forwards;
+}
+
+.devise {
+  font-family: var(--font-cormorant, Georgia), serif;
+  font-size: clamp(1.9rem, 8vmin, 2.6rem);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: pre;
+}
+
+/* Chaque lettre occupe déjà sa place : le texte reste centré pendant la frappe. */
+.lettre {
+  position: relative;
+  color: transparent;
+  animation: tape 0.01s linear calc(var(--frappe-debut) + var(--i) * var(--frappe-lettre)) forwards;
+}
+
+/* Curseur : visible sur une lettre le temps de sa frappe, puis clignote sur la dernière. */
+.lettre::after {
+  content: '';
+  position: absolute;
+  right: -0.08em;
+  top: 0.16em;
+  bottom: 0.1em;
+  width: 2px;
+  background: #fff;
+  opacity: 0;
+  animation: curseur var(--frappe-lettre) linear calc(var(--frappe-debut) + var(--i) * var(--frappe-lettre));
+}
+.lettre:last-child::after { animation-duration: 0.5s; animation-iteration-count: 2; animation-name: clignote; }
+
+@keyframes dessine { to { stroke-dashoffset: 0; } }
+@keyframes apparait { to { opacity: 1; } }
+@keyframes tape { to { color: #fff; } }
+@keyframes curseur { from, to { opacity: 1; } }
+@keyframes clignote { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0; } }
+@keyframes sortie { to { opacity: 0; visibility: hidden; } }
+
+/* Mouvement réduit : logo et devise affichés d'emblée, brièvement. */
+@media (prefers-reduced-motion: reduce) {
+  .ecran[data-etat='joue'] { animation-delay: 1.2s; }
+  .trait { animation: none; opacity: 1; stroke-dashoffset: 0; }
+  .lettre { animation: none; color: inherit; }
+  .lettre::after { content: none; }
+}
