@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { addPastoralNote, deletePastoralNote, resolvePrayerRequest, deletePrayerRequest, addPrayerRequest } from '../actions'
 import { IconHome, IconPhone, IconChat, IconDocument } from '@/app/benevoles/_components/Icons'
@@ -133,10 +134,11 @@ export function PastoralMemberClient({ profileId, profile, prayerRequests: initi
               <textarea name="notes" required rows={3} placeholder="Notes de la visite, appel ou rencontre…"
                 className="w-full border border-teal/20 rounded-lg px-3 py-2 text-sm font-sans text-dark placeholder:text-dark/30 focus:outline-none focus:ring-2 focus:ring-teal/30 resize-none" />
               {noteError && <p className="font-sans text-xs text-red-500">{noteError}</p>}
-              <button type="submit" disabled={isPending}
+              <ActionButton
+                pending={isPending} type="submit" disabled={isPending}
                 className="w-full py-2 rounded-lg bg-teal text-white font-sans text-xs font-medium hover:bg-teal/90 disabled:opacity-40">
                 Enregistrer
-              </button>
+              </ActionButton>
             </form>
           )}
 
@@ -152,8 +154,8 @@ export function PastoralMemberClient({ profileId, profile, prayerRequests: initi
                     </p>
                     <p className="font-sans text-sm text-dark leading-snug whitespace-pre-wrap">{n.notes}</p>
                   </div>
-                  <button onClick={() => handleDeleteNote(n.id)} disabled={isPending} aria-label="Supprimer la note"
-                    className="text-dark/20 hover:text-red-400 transition-colors font-sans text-lg leading-none shrink-0">×</button>
+                  <ActionButton pending={isPending} onClick={() => handleDeleteNote(n.id)} disabled={isPending} aria-label="Supprimer la note"
+                    className="text-dark/20 hover:text-red-400 transition-colors font-sans text-lg leading-none shrink-0">×</ActionButton>
                 </div>
               </div>
             ))}
@@ -180,10 +182,11 @@ export function PastoralMemberClient({ profileId, profile, prayerRequests: initi
               <textarea name="notes" rows={2} placeholder="Détails (optionnel)"
                 className="w-full border border-teal/20 rounded-lg px-3 py-2 text-sm font-sans text-dark placeholder:text-dark/30 focus:outline-none focus:ring-2 focus:ring-teal/30 resize-none" />
               {prayerError && <p className="font-sans text-xs text-red-500">{prayerError}</p>}
-              <button type="submit" disabled={isPending}
+              <ActionButton
+                pending={isPending} type="submit" disabled={isPending}
                 className="w-full py-2 rounded-lg bg-teal text-white font-sans text-xs font-medium hover:bg-teal/90 disabled:opacity-40">
                 Ajouter
-              </button>
+              </ActionButton>
             </form>
           )}
 
@@ -200,10 +203,10 @@ export function PastoralMemberClient({ profileId, profile, prayerRequests: initi
                     </p>
                   </div>
                   <div className="flex gap-1 shrink-0">
-                    <button onClick={() => handleResolve(pr.id)} disabled={isPending} aria-label="Marquer exaucé"
-                      className="text-xs text-green-600 hover:text-green-700 font-sans px-2 py-1 rounded hover:bg-green-100 transition-colors" title="Exaucé">✓</button>
-                    <button onClick={() => handleDeletePrayer(pr.id)} disabled={isPending} aria-label="Supprimer"
-                      className="text-dark/25 hover:text-red-400 font-sans text-lg leading-none px-1">×</button>
+                    <ActionButton pending={isPending} onClick={() => handleResolve(pr.id)} disabled={isPending} aria-label="Marquer exaucé"
+                      className="text-xs text-green-600 hover:text-green-700 font-sans px-2 py-1 rounded hover:bg-green-100 transition-colors" title="Exaucé">✓</ActionButton>
+                    <ActionButton pending={isPending} onClick={() => handleDeletePrayer(pr.id)} disabled={isPending} aria-label="Supprimer"
+                      className="text-dark/25 hover:text-red-400 font-sans text-lg leading-none px-1">×</ActionButton>
                   </div>
                 </div>
               </div>
@@ -245,7 +248,7 @@ export function PastoralMemberClient({ profileId, profile, prayerRequests: initi
                   <div>
                     <p className="font-sans text-sm text-dark">{plan.title}</p>
                     <p className="font-sans text-xs text-dark/40 mt-0.5 capitalize">
-                      {new Date(plan.service_date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                      {new Date(plan.service_date).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                     </p>
                   </div>
                   <span className={`font-sans text-xs font-medium ${STATUS_COLORS[a.status] ?? 'text-dark/40'}`}>

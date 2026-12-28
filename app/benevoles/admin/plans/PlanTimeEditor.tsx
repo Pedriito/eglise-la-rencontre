@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { movePlan } from './actions'
@@ -62,7 +63,8 @@ export function PlanTimeEditor({ planId, serviceDate, className, inputClassName,
   }
 
   return (
-    <button
+    <ActionButton
+      busy={isPending}
       type="button"
       onClick={e => {
         if (stopPropagation) e.stopPropagation()
@@ -72,7 +74,7 @@ export function PlanTimeEditor({ planId, serviceDate, className, inputClassName,
       disabled={isPending}
       className={className ?? 'font-sans text-xs tabular-nums transition-colors cursor-pointer hover:underline decoration-dotted text-dark/50 hover:text-teal'}
     >
-      {isPending ? '…' : currentTime}
-    </button>
+      {currentTime}
+    </ActionButton>
   )
 }

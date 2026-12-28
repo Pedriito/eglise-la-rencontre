@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { resolveDecision } from '../actions'
 
@@ -36,13 +37,14 @@ export function ResolveDecisionForm({
         >
           Trancher →
         </button>
-        <button
+        <ActionButton
+          pending={isPending}
           onClick={() => handle('dismissed')}
           disabled={isPending}
           className="font-sans text-xs text-dark/30 hover:text-dark/50 transition-colors disabled:opacity-40"
         >
           Archiver sans suite
-        </button>
+        </ActionButton>
       </div>
     )
   }
@@ -58,13 +60,14 @@ export function ResolveDecisionForm({
         className="w-full font-sans text-sm text-dark placeholder:text-dark/30 bg-transparent focus:outline-none resize-none"
       />
       <div className="flex items-center gap-2">
-        <button
+        <ActionButton
+          pending={isPending}
           onClick={() => handle('decided')}
           disabled={isPending}
           className="px-3 py-1.5 bg-green-600 hover:bg-green-700 disabled:opacity-40 text-white rounded-lg font-sans text-xs font-semibold transition-colors"
         >
           ✓ Décidé
-        </button>
+        </ActionButton>
         <button
           onClick={() => setOpen(false)}
           className="font-sans text-xs text-dark/40 hover:text-dark/60 transition-colors px-2 py-1.5"

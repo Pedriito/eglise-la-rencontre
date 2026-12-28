@@ -1,3 +1,4 @@
+import { ActionButton } from '@/app/components/ActionButton'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -38,9 +39,11 @@ export default async function RepondrePage({
   const plan = assignment.plans as any
   const position = assignment.positions as any
   const date = plan ? new Date(plan.service_date).toLocaleDateString('fr-FR', {
+    timeZone: 'Europe/Paris',
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }) : '—'
   const time = plan ? new Date(plan.service_date).toLocaleTimeString('fr-FR', {
+    timeZone: 'Europe/Paris',
     hour: '2-digit', minute: '2-digit',
   }) : ''
 
@@ -68,7 +71,7 @@ export default async function RepondrePage({
         <form action={confirmResponse}>
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="status" value={status} />
-          <button
+          <ActionButton
             type="submit"
             className={`w-full py-3 rounded-lg font-sans text-sm font-medium transition-colors ${
               isConfirmed
@@ -77,7 +80,7 @@ export default async function RepondrePage({
             }`}
           >
             {isConfirmed ? '✓ Confirmer ma participation' : '✕ Signaler mon indisponibilité'}
-          </button>
+          </ActionButton>
         </form>
 
         <Link

@@ -43,6 +43,7 @@ export function DmSelector({
       <span className="font-sans text-[10px] font-semibold text-dark/50 uppercase tracking-wide shrink-0">DM</span>
       <select
         value={currentSourceId}
+        aria-busy={isPending || undefined}
         onChange={e => handleChange(e.target.value)}
         disabled={isPending || available.length === 0}
         className="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-teal/30 bg-white text-dark font-sans text-xs focus:outline-none focus:ring-1 focus:ring-teal/40 disabled:opacity-60"

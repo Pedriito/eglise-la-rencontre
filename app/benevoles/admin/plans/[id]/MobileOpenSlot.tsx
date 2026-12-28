@@ -1,8 +1,9 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useEffect, useState } from 'react'
 import { addAssignment } from '../actions'
-import { IconWarning } from '@/app/benevoles/_components/Icons'
+import { IconBolt, IconCheck, IconClose, IconPlus, IconUser, IconWarning } from '@/app/benevoles/_components/Icons'
 import { frequencyLabels } from '@/lib/labels'
 
 const INVITE_EXT_ID = '00000000-0000-0000-0000-000000000001'
@@ -70,16 +71,12 @@ export function MobileOpenSlot({
         <div className={`w-7 h-7 rounded-full border-2 border-dashed flex items-center justify-center shrink-0 ${
           isOpen ? 'border-orange-300 text-orange-300' : 'border-teal/40 text-teal'
         }`}>
-          <svg viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5">
-            <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 5a5 5 0 0 1 10 0H3Z" />
-          </svg>
+          <IconUser className="w-4 h-4" />
         </div>
         <span className="font-sans text-sm text-dark/50 flex-1 min-w-0 truncate">
           {isOpen ? positionName : `Ajouter · ${positionName}`}
         </span>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="w-4 h-4 text-teal/50 shrink-0">
-          <path d="M8 3v10M3 8h10" />
-        </svg>
+        <IconPlus className="w-5 h-5 text-teal shrink-0" />
       </button>
     )
   }
@@ -98,9 +95,10 @@ export function MobileOpenSlot({
         <button
           type="button"
           onClick={() => { setExpanded(false); setUserId('') }}
-          className="text-dark/30 hover:text-dark/60 font-sans text-xl leading-none"
+          aria-label="Fermer"
+          className="w-11 h-11 -my-2 -mr-3 flex items-center justify-center text-dark/40 hover:text-dark/60"
         >
-          ×
+          <IconClose className="w-5 h-5" />
         </button>
       </div>
 
@@ -136,12 +134,13 @@ export function MobileOpenSlot({
               <option key={p.id} value={p.id} disabled>✗ {p.first_name} {p.last_name} — indisponible</option>
             ))}
           </select>
-          <button
+          <ActionButton
             type="submit"
-            className="shrink-0 px-3 py-1.5 bg-teal text-white rounded-lg font-sans text-xs font-semibold hover:bg-teal-dark transition-colors"
+            aria-label="Affecter"
+            className="shrink-0 min-w-11 min-h-11 flex items-center justify-center bg-teal text-white rounded-lg font-sans text-xs font-semibold hover:bg-teal-dark transition-colors"
           >
-            ✓
-          </button>
+            <IconCheck className="w-5 h-5" />
+          </ActionButton>
         </div>
 
         {candidates.length === 0 && !isInviteTeam && (
@@ -159,7 +158,7 @@ export function MobileOpenSlot({
 
         {selected && !selected.unavailable && selected.recentCount >= 3 && (
           <p className="font-sans text-[10px] text-blue-600 bg-blue-50 border border-blue-200 rounded-lg px-2 py-1">
-            ⚡ {selected.first_name} a déjà été planifié(e) {selected.recentCount} fois ces 60 derniers jours.
+            <IconBolt className="w-3 h-3 inline-block mr-0.5 align-[-2px]" /> {selected.first_name} a déjà été planifié(e) {selected.recentCount} fois ces 60 derniers jours.
           </p>
         )}
 

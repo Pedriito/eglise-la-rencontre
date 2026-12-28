@@ -1,8 +1,9 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState } from 'react'
 import { addAssignment } from '../actions'
-import { IconWarning } from '@/app/benevoles/_components/Icons'
+import { IconBolt, IconPlus, IconWarning } from '@/app/benevoles/_components/Icons'
 import { frequencyLabels } from '@/lib/labels'
 
 const INVITE_EXT_ID = '00000000-0000-0000-0000-000000000001'
@@ -124,12 +125,13 @@ export function AddAssignmentForm({
           ))}
         </select>
 
-        <button
+        <ActionButton
           type="submit"
-          className="px-3 py-1.5 bg-teal text-white rounded-lg font-sans text-xs font-medium hover:bg-teal-dark transition-colors shrink-0"
+          aria-label="Ajouter"
+          className="min-w-11 min-h-11 flex items-center justify-center bg-teal text-white rounded-lg hover:bg-teal-dark transition-colors shrink-0"
         >
-          +
-        </button>
+          <IconPlus className="w-5 h-5" />
+        </ActionButton>
       </div>
 
       {/* Aucun bénévole coché pour ce poste */}
@@ -149,7 +151,7 @@ export function AddAssignmentForm({
       {/* Avertissement si très fréquent */}
       {selected && !selected.unavailable && selected.recentCount >= 3 && (
         <p className="font-sans text-[10px] text-blue-600 bg-blue-50 border border-blue-200 rounded-lg px-2 py-1">
-          ⚡ {selected.first_name} a déjà été planifié(e) {selected.recentCount} fois ces 60 derniers jours.
+          <IconBolt className="w-3 h-3 inline-block mr-0.5 align-[-2px]" /> {selected.first_name} a déjà été planifié(e) {selected.recentCount} fois ces 60 derniers jours.
         </p>
       )}
 

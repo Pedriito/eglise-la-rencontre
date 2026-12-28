@@ -50,7 +50,7 @@ export default async function ChantsPage({
     <>
       {/* ══ MOBILE ══ */}
       <div className="lg:hidden min-h-screen bg-teal-50">
-        <div className="px-5 pb-4" style={{ paddingTop: 'max(env(safe-area-inset-top, 0px) + 16px, 52px)' }}>
+        <div className="px-5 pb-4" style={{ paddingTop: 'max(var(--safe-top) + 16px, 52px)' }}>
           <p className="font-sans text-[10px] uppercase tracking-widest text-teal font-semibold">Répertoire</p>
           <h1 className="font-display text-[2.4rem] text-dark font-light leading-tight mt-0.5">
             Chants

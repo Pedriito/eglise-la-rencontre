@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useMemo, useOptimistic, useRef, useState, useTransition } from 'react'
 import { assignTeamMember, moveTeamAssignment, removeTeamAssignment } from './actions'
 import type { CellAssignment, MemberRow, PlanColumn, TeamPlanning, TeamPosition } from '@/lib/teamPlanning'
@@ -295,7 +296,8 @@ export function TeamPlanningGrid({ planning }: { planning: TeamPlanning }) {
                               <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`} />
                               <span className="flex-1 truncate font-medium">{a.positionName ?? 'Affecté'}</span>
                               {!isTemp && (
-                                <button
+                                <ActionButton
+                                  pending={isPending}
                                   type="button"
                                   aria-label={`Retirer ${member.firstName} du service du ${fmtDay.format(new Date(plan.serviceDate))}`}
                                   disabled={isPending}
@@ -303,7 +305,7 @@ export function TeamPlanningGrid({ planning }: { planning: TeamPlanning }) {
                                   className="shrink-0 opacity-40 hover:opacity-100 focus-visible:opacity-100 text-sm leading-none disabled:opacity-20"
                                 >
                                   ×
-                                </button>
+                                </ActionButton>
                               )}
                             </div>
                           )
@@ -314,7 +316,8 @@ export function TeamPlanningGrid({ planning }: { planning: TeamPlanning }) {
                         )}
 
                         {!blocked && !plan.past && (
-                          <button
+                          <ActionButton
+                            pending={isPending}
                             type="button"
                             disabled={isPending}
                             onClick={() => request(member.id, plan.id)}
@@ -324,7 +327,7 @@ export function TeamPlanningGrid({ planning }: { planning: TeamPlanning }) {
                             }`}
                           >
                             +
-                          </button>
+                          </ActionButton>
                         )}
 
                         {elsewhereTeams && (

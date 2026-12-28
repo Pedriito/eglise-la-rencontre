@@ -1,5 +1,6 @@
 'use client'
 
+import { IconClose } from '@/app/benevoles/_components/Icons'
 import { useState, useEffect } from 'react'
 
 const styles = {
@@ -29,9 +30,10 @@ export function FlashMessage({
       <span>{message}</span>
       <button
         onClick={() => setVisible(false)}
-        className="ml-4 opacity-50 hover:opacity-100 transition-opacity text-lg leading-none"
+        aria-label="Fermer"
+        className="w-11 h-11 -my-3 -mr-3 ml-1 shrink-0 flex items-center justify-center opacity-50 hover:opacity-100 transition-opacity"
       >
-        ×
+        <IconClose className="w-4 h-4" />
       </button>
     </div>
   )

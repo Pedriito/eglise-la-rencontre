@@ -1,7 +1,7 @@
 export default function Loading() {
   return (
     <div className="min-h-screen bg-teal-50">
-      <div className="px-4 md:px-6 pb-4 animate-pulse" style={{ paddingTop: 'max(env(safe-area-inset-top, 0px) + 16px, 16px)' }}>
+      <div className="px-4 md:px-6 pb-4 animate-pulse" style={{ paddingTop: 'max(var(--safe-top) + 16px, 16px)' }}>
         <div className="h-2.5 w-24 bg-teal/25 rounded-full mb-3" />
         <div className="h-8 w-56 bg-dark/10 rounded-xl" />
       </div>

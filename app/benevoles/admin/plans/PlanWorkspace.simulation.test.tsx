@@ -175,9 +175,11 @@ describe('Planification — fluidité du flux « affecter / retirer un bénévol
 
     // Retire une affectation existante (poste déjà pourvu, index pair) sur une autre équipe.
     const filledPersonCard = screen.getByText('Vol 1').closest('div')!
-    const removeButton = within(filledPersonCard.parentElement!).getByLabelText('Retirer')
+    const removeButton = within(filledPersonCard.parentElement!).getByLabelText('Retirer Vol 1')
+    fireEvent.click(removeButton)
+    expect(removeAssignmentAsyncMock).not.toHaveBeenCalled() // confirmation demandée d'abord
     await act(async () => {
-      fireEvent.click(removeButton)
+      fireEvent.click(screen.getByRole('button', { name: 'Retirer' }))
       await Promise.resolve()
       await Promise.resolve()
     })

@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { createTask } from '../actions'
 
@@ -55,13 +56,14 @@ export function QuickAddTask({
         >
           + options
         </button>
-        <button
+        <ActionButton
+          pending={isPending}
           type="submit"
           disabled={!title.trim() || isPending}
           className="shrink-0 px-3 py-1.5 bg-teal hover:bg-teal-dark disabled:opacity-40 text-white rounded-lg font-sans text-sm font-semibold transition-colors"
         >
-          {isPending ? '…' : '+'}
-        </button>
+          +
+        </ActionButton>
       </div>
 
       {showExtras && (

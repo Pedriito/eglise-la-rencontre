@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { registerViaToken } from './register-action'
 import { PasswordInput } from '../../_components/PasswordInput'
@@ -89,13 +90,14 @@ export function RegisterForm({ token, churchName = 'Église La Rencontre' }: Pro
         </p>
       )}
 
-      <button
+      <ActionButton
+        pending={isPending} inline
         type="submit"
         disabled={isPending}
         className="w-full py-3 bg-teal text-white rounded-lg font-sans text-sm font-medium hover:bg-teal/90 disabled:opacity-50 transition-colors"
       >
         {isPending ? 'Création du compte…' : 'Rejoindre l\'équipe'}
-      </button>
+      </ActionButton>
 
       <p className="font-sans text-xs text-dark/30 text-center">
         Un email de connexion te sera envoyé pour créer ton mot de passe.

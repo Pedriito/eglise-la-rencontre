@@ -1,3 +1,4 @@
+import { ActionButton } from '@/app/components/ActionButton'
 import { setPassword } from './actions'
 import { PasswordInput } from '../_components/PasswordInput'
 
@@ -66,12 +67,12 @@ export default async function SetPasswordPage({
               <p className="text-sm text-red-500 font-sans">{errorMsg}</p>
             )}
 
-            <button
+            <ActionButton
               type="submit"
               className="w-full py-3 bg-teal text-white rounded-lg font-sans text-sm font-medium hover:bg-teal-dark transition-colors"
             >
               Enregistrer et accéder à mon espace
-            </button>
+            </ActionButton>
           </form>
         </div>
       </div>

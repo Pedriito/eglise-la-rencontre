@@ -1,3 +1,4 @@
+import { ActionButton } from '@/app/components/ActionButton'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
@@ -92,16 +93,16 @@ function EntrepreneurRow({ e, pending }: { e: Entrepreneur; pending: boolean }) 
         {pending ? (
           <form action={approveEntrepreneur}>
             <input type="hidden" name="id" value={e.id} />
-            <button type="submit" className="px-4 py-2 rounded-xl bg-teal text-white font-sans text-xs font-semibold hover:bg-teal-dark transition-colors">
+            <ActionButton type="submit" className="px-4 py-2 rounded-xl bg-teal text-white font-sans text-xs font-semibold hover:bg-teal-dark transition-colors">
               ✓ Publier
-            </button>
+            </ActionButton>
           </form>
         ) : (
           <form action={hideEntrepreneur}>
             <input type="hidden" name="id" value={e.id} />
-            <button type="submit" className="px-4 py-2 rounded-xl border border-dark/15 text-dark/50 font-sans text-xs font-medium hover:text-dark transition-colors">
+            <ActionButton type="submit" className="px-4 py-2 rounded-xl border border-dark/15 text-dark/50 font-sans text-xs font-medium hover:text-dark transition-colors">
               Masquer
-            </button>
+            </ActionButton>
           </form>
         )}
         <Link

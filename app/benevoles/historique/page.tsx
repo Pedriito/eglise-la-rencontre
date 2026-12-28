@@ -1,4 +1,6 @@
+import { ActionButton } from '@/app/components/ActionButton'
 import { createClient } from '@/lib/supabase/server'
+import { parisDay } from '@/lib/availability'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { respondAssignmentOnHistorique } from '../admin/plans/actions'
@@ -35,7 +37,7 @@ export default async function HistoriquePage() {
   const taux      = total > 0 ? Math.round((confirmed / total) * 100) : 0
 
   const fmtShort = (iso: string, opts: Intl.DateTimeFormatOptions) =>
-    new Date(iso).toLocaleDateString('fr-FR', opts).replace('.', '').toUpperCase()
+    new Date(iso).toLocaleDateString('fr-FR', { ...opts, timeZone: 'Europe/Paris' }).replace('.', '').toUpperCase()
 
   const statusBadge = (status: string) => {
     if (status === 'confirmed') return { dot: 'bg-green-500',  pill: 'bg-green-50 text-green-700',   label: assignmentStatusLabels.confirmed }
@@ -49,9 +51,9 @@ export default async function HistoriquePage() {
     const team = a.teams     as unknown as { name: string } | null
     const d    = plan?.service_date ? new Date(plan.service_date) : null
     const wd   = d ? fmtShort(plan!.service_date, { weekday: 'short' }) : ''
-    const day  = d ? d.getDate() : ''
+    const day  = d ? Number(parisDay(d).slice(8)) : ''
     const mon  = d ? fmtShort(plan!.service_date, { month: 'short' }) : ''
-    const time = d ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''
+    const time = d ? d.toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }) : ''
     const details = [time, pos?.name, team?.name].filter(Boolean).join(' · ')
     const badge = statusBadge(a.status)
     const isPending = a.status === 'pending'
@@ -77,7 +79,7 @@ export default async function HistoriquePage() {
             <form action={respondAssignmentOnHistorique}>
               <input type="hidden" name="assignment_id" value={a.id} />
               <input type="hidden" name="status" value="declined" />
-              <button
+              <ActionButton
                 type="submit"
                 aria-label="Décliner"
                 className="w-10 h-10 rounded-full border border-red-200 bg-white flex items-center justify-center text-red-400 hover:bg-red-50 active:scale-90 transition-all"
@@ -85,12 +87,12 @@ export default async function HistoriquePage() {
                 <svg viewBox="0 0 14 14" fill="none" className="w-3.5 h-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                   <path d="M2 2l10 10M12 2L2 12" />
                 </svg>
-              </button>
+              </ActionButton>
             </form>
             <form action={respondAssignmentOnHistorique}>
               <input type="hidden" name="assignment_id" value={a.id} />
               <input type="hidden" name="status" value="confirmed" />
-              <button
+              <ActionButton
                 type="submit"
                 aria-label="Confirmer"
                 className="w-10 h-10 rounded-full bg-green-50 border border-green-200 flex items-center justify-center text-green-600 hover:bg-green-100 active:scale-90 transition-all"
@@ -98,7 +100,7 @@ export default async function HistoriquePage() {
                 <svg viewBox="0 0 14 14" fill="none" className="w-3.5 h-3.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M1.5 7.5l3.5 3.5 7-7" />
                 </svg>
-              </button>
+              </ActionButton>
             </form>
           </div>
         ) : (
@@ -111,9 +113,9 @@ export default async function HistoriquePage() {
               <form action={respondAssignmentOnHistorique}>
                 <input type="hidden" name="assignment_id" value={a.id} />
                 <input type="hidden" name="status" value="declined" />
-                <button type="submit" className="font-sans text-xs text-red-400/70 hover:text-red-500 transition-colors">
+                <ActionButton type="submit" className="font-sans text-xs text-red-400/70 hover:text-red-500 transition-colors">
                   Se désister
-                </button>
+                </ActionButton>
               </form>
             )}
           </div>
@@ -126,7 +128,7 @@ export default async function HistoriquePage() {
     <>
       {/* ══ MOBILE ══ */}
       <div className="lg:hidden min-h-screen bg-teal-50">
-        <div className="px-5 pb-4" style={{ paddingTop: 'max(env(safe-area-inset-top, 0px) + 16px, 52px)' }}>
+        <div className="px-5 pb-4" style={{ paddingTop: 'max(var(--safe-top) + 16px, 52px)' }}>
           <p className="font-sans text-[10px] uppercase tracking-widest text-teal font-semibold">Mes services</p>
           <h1 className="font-display text-[2.4rem] text-dark font-light leading-tight mt-0.5">Mon planning</h1>
         </div>
@@ -179,7 +181,7 @@ export default async function HistoriquePage() {
                 const team = a.teams     as unknown as { name: string } | null
                 const d    = plan?.service_date ? new Date(plan.service_date) : null
                 const wd   = d ? fmtShort(plan!.service_date, { weekday: 'short' }) : ''
-                const day  = d ? d.getDate() : ''
+                const day  = d ? Number(parisDay(d).slice(8)) : ''
                 const mon  = d ? fmtShort(plan!.service_date, { month: 'short' }) : ''
                 const badge = statusBadge(a.status)
                 return (

@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { assignDecision, deleteDecision } from './actions'
 
@@ -62,13 +63,14 @@ export function InboxCard({
               <p className="font-sans text-xs text-dark/50 mt-1">{decision.context}</p>
             )}
           </div>
-          <button
+          <ActionButton
+            pending={isPending}
             onClick={handleDelete}
             disabled={isPending}
             className="text-dark/20 hover:text-red-400 transition-colors text-xl leading-none shrink-0"
           >
             ×
-          </button>
+          </ActionButton>
         </div>
       </div>
 
@@ -83,13 +85,14 @@ export function InboxCard({
             <option key={t.id} value={t.id}>{t.name}</option>
           ))}
         </select>
-        <button
+        <ActionButton
+          pending={isPending}
           onClick={handleAssign}
           disabled={!selectedTeam || isPending}
           className="shrink-0 px-3 py-1.5 bg-teal hover:bg-teal-dark disabled:opacity-40 text-white rounded-lg font-sans text-xs font-semibold transition-colors"
         >
-          {isPending ? '…' : 'Assigner →'}
-        </button>
+          Assigner →
+        </ActionButton>
       </div>
     </div>
   )

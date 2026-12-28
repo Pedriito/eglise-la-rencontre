@@ -1,3 +1,4 @@
+import { ActionButton } from '@/app/components/ActionButton'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
@@ -92,12 +93,12 @@ export default async function ModifierBenevolePage({
             </div>
 
             <div className="flex gap-3 pt-2">
-              <button
+              <ActionButton
                 type="submit"
                 className="flex-1 py-3 bg-teal text-white rounded-lg font-sans text-sm font-medium hover:bg-teal-dark transition-colors"
               >
                 Enregistrer
-              </button>
+              </ActionButton>
               <Link
                 href={`/benevoles/admin/benevoles/${id}`}
                 className="px-5 py-3 border border-teal/30 text-dark/60 rounded-lg font-sans text-sm hover:bg-teal-50 transition-colors"

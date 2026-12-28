@@ -1,5 +1,7 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
+import { IconChevronDown, IconChevronUp, IconClose, IconTrash } from '@/app/benevoles/_components/Icons'
 import { useState, useTransition, useRef, useEffect } from 'react'
 import { ChordChart } from '@/app/benevoles/chants/[id]/ChordChart'
 import { AddSongForm } from './AddSongForm'
@@ -229,9 +231,9 @@ export function SongsSection({ planId, planSongs, allSongs }: Props) {
             {isOpen && (
               <button
                 onClick={() => setActiveId(null)}
-                className="text-dark/30 hover:text-dark text-base leading-none transition-colors"
+                className="text-dark/40 hover:text-dark transition-colors"
                 title="Fermer la partition"
-              >×</button>
+              ><IconClose className="w-4 h-4" /></button>
             )}
           </div>
         </div>
@@ -314,24 +316,28 @@ export function SongsSection({ planId, planSongs, allSongs }: Props) {
                   {/* Flèches ▲▼ — desktop seulement */}
                   {!isOpen && (
                     <div className="hidden md:flex flex-col gap-0.5 shrink-0">
-                      <button
+                      <ActionButton
+                        pending={isPending}
                         onClick={() => handleMove(ps.id, 'up')}
                         disabled={isFirst || isPending}
                         className="text-dark/20 hover:text-teal disabled:opacity-0 text-xs leading-none transition-colors"
-                      >▲</button>
-                      <button
+                      ><IconChevronUp className="w-3.5 h-3.5" /></ActionButton>
+                      <ActionButton
+                        pending={isPending}
                         onClick={() => handleMove(ps.id, 'down')}
                         disabled={isLast || isPending}
                         className="text-dark/20 hover:text-teal disabled:opacity-0 text-xs leading-none transition-colors"
-                      >▼</button>
+                      ><IconChevronDown className="w-3.5 h-3.5" /></ActionButton>
                     </div>
                   )}
 
-                  <button
+                  <ActionButton
+                    pending={isPending}
                     onClick={() => handleRemove(ps.id)}
                     disabled={isPending}
-                    className="text-dark/15 hover:text-red-400 transition-colors text-base leading-none shrink-0"
-                  >×</button>
+                    aria-label="Retirer ce chant"
+                    className="w-7 h-7 flex items-center justify-center text-red-500 hover:text-red-600 transition-colors shrink-0"
+                  ><IconTrash className="w-5 h-5" /></ActionButton>
                 </div>
               </div>
             )

@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { deleteEntrepreneur } from '../actions'
 
 export function DeleteButton({ id }: { id: string }) {
@@ -11,12 +12,12 @@ export function DeleteButton({ id }: { id: string }) {
       }}
     >
       <input type="hidden" name="id" value={id} />
-      <button
+      <ActionButton
         type="submit"
         className="px-4 py-2 rounded-xl border border-red-200 text-red-400 font-sans text-xs font-medium hover:bg-red-50 transition-colors"
       >
         Supprimer
-      </button>
+      </ActionButton>
     </form>
   )
 }

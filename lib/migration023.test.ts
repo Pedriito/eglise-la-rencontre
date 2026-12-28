@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { MULTI_POSITION_NAMES } from './positions'
+import { isMultiPosition } from './positions'
 
 // Garde-fou : la migration 023 (base) et le repli par nom (code) doivent rester d'accord, sinon
 // « Cadreur » serait multi-bénévoles d'un côté et à occupant unique de l'autre.
@@ -22,6 +22,6 @@ describe('migration 023 — Cadreur dans Production', () => {
   })
 
   it('reste cohérente avec le repli par nom du code', () => {
-    expect(MULTI_POSITION_NAMES).toContain('Cadreur')
+    expect(isMultiPosition('Cadreur')).toBe(true)
   })
 })

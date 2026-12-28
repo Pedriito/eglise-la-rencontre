@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState } from 'react'
 import { resendApprovalEmail } from '../actions'
 
@@ -21,7 +22,8 @@ export function ResendButton({ id }: { id: string }) {
   }
 
   return (
-    <button
+    <ActionButton
+      busy={status === 'sending'} inline
       onClick={handleClick}
       disabled={status === 'sending'}
       className={`px-3 py-2 rounded-xl font-sans text-xs font-medium transition-colors ${
@@ -36,6 +38,6 @@ export function ResendButton({ id }: { id: string }) {
         : status === 'sent'  ? '✓ Email envoyé'
         : status === 'error' ? 'Erreur'
         : '✉ Renvoyer l\'email'}
-    </button>
+    </ActionButton>
   )
 }

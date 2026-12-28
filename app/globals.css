@@ -10,6 +10,10 @@
 :root {
   --background: #ffffff;
   --foreground: #1C2B2D;
+
+  /* Marge haute des en-têtes. iOS floute le contenu un peu en dessous de la barre d'état :
+     on descend de 16px de plus, seulement si l'appareil a une encoche (sinon, reste à 0). */
+  --safe-top: calc(env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px), 16px));
 }
 
 body {
@@ -23,6 +27,65 @@ html {
 
 a, button, [role="button"], select, label[for] {
   cursor: pointer;
+}
+
+/* ── Écrans tactiles : iOS zoome sur tout champ dont le texte fait moins de 16px, et la page
+   reste zoomée ensuite. Hors @layer, donc prioritaire sur les classes text-sm / text-xs. ── */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* ── Retour visuel des clics ──────────────────────────────────────────────────
+   1. Tout bouton s'enfonce légèrement dès l'appui (doigt ou souris).
+   2. Un bouton dont le traitement est en cours (ActionButton) porte `data-busy` : `cover` remplace
+      son contenu par un spinner sans changer sa taille, `inline` garde le texte à côté.
+   3. `.nav-progress` : barre de chargement entre deux pages (NavigationProgress). */
+@layer base {
+  :where(button:not(:disabled), [role="button"]):active { scale: 0.96; }
+  :where(a):active { opacity: 0.7; }
+  :where(button[data-busy]) { position: relative; }
+}
+
+button[data-busy] {
+  opacity: 1;
+  cursor: progress;
+}
+button[data-busy="cover"] { -webkit-text-fill-color: transparent; }
+button[data-busy="cover"] > :not(.action-spinner) { opacity: 0; }
+.action-spinner { animation: action-spinner-in 0.15s ease-out; }
+svg.action-spinner { animation: spin 1s linear infinite; }
+
+/* Liste déroulante dont le choix est en cours d'enregistrement. */
+select[aria-busy="true"] { animation: pulse 1s ease-in-out infinite; }
+
+.nav-progress {
+  position: fixed;
+  z-index: 100;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  height: 3px;
+  pointer-events: none;
+}
+.nav-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--color-coral);
+  transform-origin: left;
+  /* Court délai : une page déjà préchargée s'affiche sans faire clignoter la barre. */
+  animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) 0.12s both;
+}
+
+@keyframes action-spinner-in { from { opacity: 0; } }
+@keyframes nav-progress { from { transform: scaleX(0); } to { transform: scaleX(0.95); } }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role="button"]):active { scale: none; }
+  svg.action-spinner { animation-duration: 2.5s; }
 }
 
 /* ── Setlist : masquer la bottom nav mobile au scroll vers le bas ──────────── */

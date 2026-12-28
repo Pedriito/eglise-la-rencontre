@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { addPrayerRequest } from './actions'
 
@@ -68,10 +69,11 @@ export function PrayerRequestForm({ profiles, buttonVariant = 'inline' }: { prof
       <div className="flex gap-2">
         <button type="button" onClick={close}
           className="flex-1 py-1.5 rounded-lg border border-teal/20 font-sans text-xs text-dark/60 hover:bg-teal/5">Annuler</button>
-        <button type="submit" disabled={isPending}
+        <ActionButton
+          pending={isPending} inline type="submit" disabled={isPending}
           className="flex-1 py-1.5 rounded-lg bg-teal text-white font-sans text-xs font-medium hover:bg-teal/90 disabled:opacity-40">
           {isPending ? 'Ajout…' : '+ Ajouter'}
-        </button>
+        </ActionButton>
       </div>
     </form>
   )

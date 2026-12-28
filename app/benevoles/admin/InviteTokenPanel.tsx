@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import Image from 'next/image'
 import { createInviteToken, revokeInviteToken, resetInviteTokenUses, type InviteToken } from './invite-token-actions'
@@ -112,13 +113,14 @@ export default function InviteTokenPanel({ initial }: Props) {
                   <span className="font-sans text-[11px] text-amber-700">
                     Limite atteinte ({t.uses_count}/{t.max_uses}) — personne ne peut plus s'inscrire avec ce lien.
                   </span>
-                  <button
+                  <ActionButton
+                    pending={isPending}
                     onClick={() => handleResetUses(t.id)}
                     disabled={isPending}
                     className="ml-auto font-sans text-[11px] text-amber-600 underline hover:text-amber-800 disabled:opacity-40 shrink-0"
                   >
                     Corriger →
-                  </button>
+                  </ActionButton>
                 </div>
               )}
             </div>
@@ -132,13 +134,14 @@ export default function InviteTokenPanel({ initial }: Props) {
               >
                 {copiedId === t.id ? '✓ Copié' : 'Copier'}
               </button>
-              <button
+              <ActionButton
+                pending={isPending}
                 onClick={() => handleRevoke(t.id)}
                 disabled={isPending}
                 className="px-3 py-1.5 rounded-lg border border-red-200 font-sans text-xs text-red-400 hover:bg-red-50 transition-colors"
               >
                 Désactiver
-              </button>
+              </ActionButton>
             </div>
           </div>
 
@@ -198,13 +201,14 @@ export default function InviteTokenPanel({ initial }: Props) {
             >
               Annuler
             </button>
-            <button
+            <ActionButton
+              pending={isPending}
               type="submit"
               disabled={isPending}
               className="flex-1 py-2 rounded-lg bg-teal text-white font-sans text-xs font-medium hover:bg-teal/90 disabled:opacity-40"
             >
               Générer le lien
-            </button>
+            </ActionButton>
           </div>
         </form>
       ) : (
