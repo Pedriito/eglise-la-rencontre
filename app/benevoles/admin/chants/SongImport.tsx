@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState } from 'react'
 import { parseChordPro } from '@/lib/parseChordPro'
 
@@ -191,13 +192,14 @@ export function SongImport({ onImport }: Props) {
                 placeholder="Titre du chant, auteur…"
                 className="flex-1 border border-teal/20 rounded-lg px-3 py-2 font-sans text-sm text-dark placeholder:text-dark/30 focus:outline-none focus:border-teal/40"
               />
-              <button
+              <ActionButton
+                pending={loading}
                 onClick={search}
                 disabled={loading || !query.trim()}
                 className="px-4 py-2 bg-teal text-white rounded-lg font-sans text-sm font-medium hover:bg-teal/90 disabled:opacity-40"
               >
-                {loading ? '…' : 'Chercher'}
-              </button>
+                Chercher
+              </ActionButton>
             </div>
 
             {/* Results */}
@@ -211,7 +213,8 @@ export function SongImport({ onImport }: Props) {
               {!loading && results.map(r => {
                 const k = resultKey(r)
                 return (
-                  <button
+                  <ActionButton
+                    pending={fetchingKey !== null} inline
                     key={k}
                     onClick={() => handleImport(r)}
                     disabled={fetchingKey !== null}
@@ -226,7 +229,7 @@ export function SongImport({ onImport }: Props) {
                     <span className="font-sans text-xs text-teal/50 shrink-0">
                       {fetchingKey === k ? '⏳ Import…' : 'Importer →'}
                     </span>
-                  </button>
+                  </ActionButton>
                 )
               })}
             </div>

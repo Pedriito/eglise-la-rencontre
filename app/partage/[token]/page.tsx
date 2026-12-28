@@ -39,6 +39,7 @@ export default async function PartageSetlistPage({
 
   const dateStr = plan.service_date
     ? new Date(plan.service_date).toLocaleDateString('fr-FR', {
+        timeZone: 'Europe/Paris',
         weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
       })
     : null

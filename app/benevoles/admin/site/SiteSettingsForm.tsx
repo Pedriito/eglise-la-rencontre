@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition, useRef } from 'react'
 import Image from 'next/image'
 import { saveChurchSettings } from './actions'
@@ -155,13 +156,14 @@ export default function SiteSettingsForm({ initial }: { initial: ChurchSettings 
             >
               Annuler
             </button>
-            <button
+            <ActionButton
+              pending={isPending} inline
               type="submit"
               disabled={isPending}
               className="px-5 py-2 rounded-xl bg-teal text-white font-sans text-sm font-medium hover:bg-teal/90 disabled:opacity-40 transition-colors"
             >
               {isPending ? 'Enregistrement…' : 'Enregistrer'}
-            </button>
+            </ActionButton>
           </div>
         </div>
       </form>

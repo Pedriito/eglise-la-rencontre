@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { sendSingleInvitation } from './actions'
@@ -7,7 +8,7 @@ import { ExcludePositionButton } from './ExcludePositionButton'
 import { PlanTimeEditor } from './PlanTimeEditor'
 import { RemoveAssignmentButton } from './RemoveAssignmentButton'
 import { INVITE_EXT_ID, type PlanDetail, type TeamDetail } from './getPlanDetail'
-import { IconEnvelope, IconMusicalNote, IconPlay, IconProjector, IconWarning } from '@/app/benevoles/_components/Icons'
+import { IconEnvelope, IconMusicalNote, IconPlay, IconProjector, IconEyeSlash, IconWarning } from '@/app/benevoles/_components/Icons'
 import { StatusDot } from '../../_components/StatusDot'
 import { FlashMessage } from '../../_components/FlashMessage'
 import { SongsSection } from './[id]/SongsSection'
@@ -46,7 +47,7 @@ function PersonCard({ planId, a, returnTo }: { planId: string; a: TeamDetail['as
   const displayName = isInvite ? (a.external_name ?? 'Invité (Ext)') : `${a.profiles?.first_name} ${a.profiles?.last_name}`
   const canSendInvite = isInvite ? !!a.external_email : a.status === 'pending'
   return (
-    <div className="bg-white border border-teal/15 rounded-xl px-3.5 py-3 flex items-center gap-3">
+    <div className="relative bg-white border border-teal/15 rounded-xl px-3.5 py-3 flex items-center gap-3">
       <div className="w-9 h-9 rounded-full bg-teal/10 text-teal-dark flex items-center justify-center font-sans text-xs font-bold shrink-0">
         {isInvite ? '✦' : initials(a.profiles?.first_name, a.profiles?.last_name)}
       </div>
@@ -66,15 +67,16 @@ function PersonCard({ planId, a, returnTo }: { planId: string; a: TeamDetail['as
             <input type="hidden" name="assignment_id" value={a.id} />
             <input type="hidden" name="plan_id" value={planId} />
             <input type="hidden" name="return_to" value={returnTo} />
-            <button type="submit" title="Envoyer l'invitation" aria-label="Envoyer l'invitation" className="text-dark/40 hover:text-teal transition-colors">
+            <ActionButton type="submit" title="Envoyer l'invitation" aria-label="Envoyer l'invitation" className="text-dark/40 hover:text-teal transition-colors">
               <IconEnvelope className="w-4 h-4" />
-            </button>
+            </ActionButton>
           </form>
         )}
         <RemoveAssignmentButton
           assignmentId={a.id}
           planId={planId}
-          className="text-dark/20 hover:text-red-400 transition-colors font-sans text-lg leading-none disabled:opacity-40"
+          name={displayName}
+          className="w-7 h-7"
         />
       </div>
     </div>
@@ -304,8 +306,8 @@ export function AssignmentBoard({ planId, detail, userId, fillKey, isAdmin, flas
                         exclude
                         onToggle={applyToggle}
                         title="Masquer ce poste pour ce service"
-                        className="w-5 h-5 rounded-full bg-white shadow-sm border border-dark/10 text-dark/30 hover:text-red-400 hover:border-red-200 flex items-center justify-center text-xs font-bold transition-colors"
-                      >×</ExcludePositionButton>
+                        className="w-5 h-5 rounded-full bg-white shadow-sm border border-dark/10 text-dark/30 hover:text-red-400 hover:border-red-200 flex items-center justify-center transition-colors"
+                      ><IconEyeSlash className="w-3 h-3" /></ExcludePositionButton>
                     </div>
                   )}
                 </div>
@@ -404,14 +406,15 @@ export function AssignmentBoard({ planId, detail, userId, fillKey, isAdmin, flas
           </div>
           <div className="divide-y divide-teal/10">
             {noTeamAssignments.map(a => (
-              <div key={a.id} className="px-5 py-3 flex items-center justify-between gap-3">
+              <div key={a.id} className="relative px-5 py-3 flex items-center justify-between gap-3">
                 <p className="font-sans text-sm text-dark font-medium">{a.profiles?.first_name} {a.profiles?.last_name}</p>
                 <div className="flex gap-2 items-center">
                   <StatusDot status={a.status} />
                   <RemoveAssignmentButton
                     assignmentId={a.id}
                     planId={planId}
-                    className="text-dark/20 hover:text-red-400 font-sans text-lg leading-none disabled:opacity-40"
+                    name={`${a.profiles?.first_name ?? ''} ${a.profiles?.last_name ?? ''}`.trim()}
+                    className="w-7 h-7"
                   />
                 </div>
               </div>

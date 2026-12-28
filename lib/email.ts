@@ -10,6 +10,7 @@ function getSiteUrl(): string {
 /** "25 mai", "3 décembre", etc. — format court pour les objets d'email */
 function shortDate(serviceDate: string): string {
   return new Date(serviceDate).toLocaleDateString('fr-FR', {
+    timeZone: 'Europe/Paris',
     day: 'numeric',
     month: 'long',
   })
@@ -114,9 +115,11 @@ export async function sendCancellationNotificationEmail({
   teamName: string | null
 }) {
   const date = new Date(serviceDate).toLocaleDateString('fr-FR', {
+    timeZone: 'Europe/Paris',
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   })
   const time = new Date(serviceDate).toLocaleTimeString('fr-FR', {
+    timeZone: 'Europe/Paris',
     hour: '2-digit', minute: '2-digit',
   })
   const siteUrl = getSiteUrl()
@@ -182,9 +185,11 @@ export async function sendReminderEmail({
   isExternal?: boolean
 }) {
   const date = new Date(serviceDate).toLocaleDateString('fr-FR', {
+    timeZone: 'Europe/Paris',
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   })
   const time = new Date(serviceDate).toLocaleTimeString('fr-FR', {
+    timeZone: 'Europe/Paris',
     hour: '2-digit', minute: '2-digit',
   })
   const siteUrl = getSiteUrl()
@@ -274,9 +279,11 @@ export async function sendExternalGuestInvitationEmail({
   assignmentId: string
 }) {
   const date = new Date(serviceDate).toLocaleDateString('fr-FR', {
+    timeZone: 'Europe/Paris',
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   })
   const time = new Date(serviceDate).toLocaleTimeString('fr-FR', {
+    timeZone: 'Europe/Paris',
     hour: '2-digit', minute: '2-digit',
   })
   const siteUrl = getSiteUrl()
@@ -337,9 +344,11 @@ export async function sendPlanAssignmentEmail({
   assignmentId: string
 }) {
   const date = new Date(serviceDate).toLocaleDateString('fr-FR', {
+    timeZone: 'Europe/Paris',
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   })
   const time = new Date(serviceDate).toLocaleTimeString('fr-FR', {
+    timeZone: 'Europe/Paris',
     hour: '2-digit', minute: '2-digit',
   })
   const siteUrl = getSiteUrl()

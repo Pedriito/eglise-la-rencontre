@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useEffect, useRef, useState } from 'react'
 import { savePushSubscription } from '../push-actions'
 
@@ -126,14 +127,15 @@ export function PushPromptCard() {
           <p className="font-sans text-sm font-semibold text-dark">Presque !</p>
           <p className="font-sans text-xs text-dark/40 mt-0.5 leading-snug">Tap sur Confirmer pour finaliser l&rsquo;activation.</p>
         </div>
-        <button
+        <ActionButton
+          pending={isPending}
           onClick={subscribe}
           disabled={isPending}
           className="shrink-0 px-3.5 py-2 rounded-xl font-sans text-xs font-semibold transition-opacity disabled:opacity-40 text-white"
           style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)' }}
         >
-          {isPending ? '…' : 'Confirmer'}
-        </button>
+          Confirmer
+        </ActionButton>
       </div>
     )
   }
@@ -150,14 +152,15 @@ export function PushPromptCard() {
         <p className="font-sans text-sm font-semibold text-dark">Activer les rappels</p>
         <p className="font-sans text-xs text-dark/40 mt-0.5 leading-snug">Reçois tes convocations directement ici.</p>
       </div>
-      <button
+      <ActionButton
+        pending={isPending}
         onClick={askPermission}
         disabled={isPending}
         className="shrink-0 px-3.5 py-2 rounded-xl text-white font-sans text-xs font-semibold transition-opacity disabled:opacity-40"
         style={{ background: 'linear-gradient(135deg, #5A9EA6, #3D7D85)' }}
       >
-        {isPending ? '…' : 'Activer'}
-      </button>
+        Activer
+      </ActionButton>
       <button
         onClick={() => setDismissed(true)}
         className="shrink-0 w-6 h-6 flex items-center justify-center text-dark/25 hover:text-dark/50 transition-colors -mr-1"

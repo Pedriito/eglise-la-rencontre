@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { copySetlist, getOtherPlans } from './copy-setlist-action'
 
@@ -45,13 +46,14 @@ export function CopySetlistButton({ planId, songCount }: { planId: string; songC
 
   return (
     <>
-      <button
+      <ActionButton
+        pending={isPending}
         onClick={handleOpen}
         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-teal/20 font-sans text-xs text-dark/50 hover:text-teal hover:border-teal/40 transition-colors"
         title="Copier cette liste de chants vers un autre plan"
       >
         📋 Copier vers…
-      </button>
+      </ActionButton>
 
       {open && (
         <div
@@ -108,13 +110,14 @@ export function CopySetlistButton({ planId, songCount }: { planId: string; songC
                     Fermer
                   </button>
                   {!result && (
-                    <button
+                    <ActionButton
+                      pending={isPending} inline
                       onClick={handleCopy}
                       disabled={isPending || !destId || plans.length === 0}
                       className="flex-1 py-2.5 rounded-xl bg-teal text-white font-sans text-sm font-medium hover:bg-teal/90 disabled:opacity-40"
                     >
                       {isPending ? 'Copie…' : 'Copier'}
-                    </button>
+                    </ActionButton>
                   )}
                 </div>
               </>

@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState } from 'react'
 import { excludePlanPositionAsync } from './actions'
 
@@ -50,14 +51,15 @@ export function ExcludePositionButton({
   }
 
   return (
-    <button
+    <ActionButton
+      pending={isPending}
       type="button"
       title={title}
       disabled={isPending}
       onClick={handleClick}
       className={`${className} disabled:opacity-50`}
     >
-      {isPending ? '…' : children}
-    </button>
+      {children}
+    </ActionButton>
   )
 }

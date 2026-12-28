@@ -523,9 +523,9 @@ describe('postes ouverts à plusieurs bénévoles (allow_multiple)', () => {
     expect(JSON.stringify(teamsQueries[0].calls)).toContain('allow_multiple')
   })
 
-  it('la base fait foi : un poste « Choriste » explicitement à false reste à occupant unique', async () => {
+  it('un poste « Choriste » laissé à false (valeur par défaut) accepte quand même plusieurs personnes', async () => {
     const { result } = await runPlanDetail({ teams: [teamWith([choriste({ allow_multiple: false })])] })
-    expect(louangePositions(result)).toEqual({ Choriste: false })
+    expect(louangePositions(result)).toEqual({ Choriste: true })
   })
 
   it('colonne absente en base : retombe sur une sélection sans elle ET garde Chorale/Choriste multi-bénévoles', async () => {

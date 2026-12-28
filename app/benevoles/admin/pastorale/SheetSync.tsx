@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { fetchSheetRows, importSheetRows, type SheetRow } from './sheet-sync-action'
 
@@ -57,14 +58,15 @@ export function SheetSync() {
 
   return (
     <>
-      <button
+      <ActionButton
+        pending={isPending}
         onClick={handleOpen}
         className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-teal/30 bg-white hover:bg-teal/5 font-sans text-xs text-dark/60 hover:text-teal transition-colors"
         title="Importer les sujets de prière depuis Google Forms"
       >
         📋 Sync Google Forms
         <span className="text-[10px] text-dark/30">({rows.length > 0 ? `${rows.length} lignes` : '…'})</span>
-      </button>
+      </ActionButton>
 
       {open && (
         <div
@@ -140,13 +142,14 @@ export function SheetSync() {
                   className="flex-1 py-2.5 rounded-xl border border-teal/20 font-sans text-sm text-dark/60 hover:bg-teal/5">
                   Annuler
                 </button>
-                <button
+                <ActionButton
+                  pending={isPending} inline
                   onClick={handleImport}
                   disabled={isPending || selected.size === 0}
                   className="flex-1 py-2.5 rounded-xl bg-teal text-white font-sans text-sm font-medium hover:bg-teal/90 disabled:opacity-40"
                 >
                   {isPending ? 'Import…' : `Importer ${selected.size} sujet${selected.size > 1 ? 's' : ''}`}
-                </button>
+                </ActionButton>
               </div>
             )}
           </div>

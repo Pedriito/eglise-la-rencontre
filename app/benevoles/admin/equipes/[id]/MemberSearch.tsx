@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useActionState, useState, useMemo } from 'react'
 import { addTeamMember } from './actions'
 import { frequencyLabels } from '@/lib/labels'
@@ -33,9 +34,9 @@ function AddMemberRow({ teamId, profile }: { teamId: string; profile: Profile })
           </select>
         </div>
 
-        <button type="submit" disabled={pending} className="w-full sm:w-auto px-3 py-2 sm:py-1.5 bg-teal text-white rounded-lg font-sans text-sm sm:text-xs font-medium hover:bg-teal-dark transition-colors whitespace-nowrap disabled:opacity-50">
-          {pending ? '…' : 'Ajouter'}
-        </button>
+        <ActionButton pending={pending} type="submit" disabled={pending} className="w-full sm:w-auto px-3 py-2 sm:py-1.5 bg-teal text-white rounded-lg font-sans text-sm sm:text-xs font-medium hover:bg-teal-dark transition-colors whitespace-nowrap disabled:opacity-50">
+          Ajouter
+        </ActionButton>
       </div>
       {state?.error && (
         <p className="mt-1.5 font-sans text-xs text-red-500">{state.error}</p>

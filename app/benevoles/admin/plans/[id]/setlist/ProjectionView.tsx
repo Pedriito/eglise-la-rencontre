@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
@@ -1107,13 +1108,14 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
                 <option key={v.id} value={v.id} className="bg-gray-900">{v.name}</option>
               ))}
             </select>
-            <button
+            <ActionButton
+              pending={bibleFetching} inline
               onClick={lookupBible}
               disabled={!bibleRef.trim() || bibleFetching}
               className="w-full py-2 bg-white/10 hover:bg-white/20 disabled:opacity-25 rounded-lg font-sans text-xs font-semibold text-white transition-colors"
             >
               {bibleFetching ? 'Recherche…' : '🔍 Chercher'}
-            </button>
+            </ActionButton>
             {bibleError && (
               <p className="text-red-400 text-[10px] font-sans leading-snug">{bibleError}</p>
             )}
@@ -1269,13 +1271,13 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
                   <span className="font-sans text-xs text-white/30 tabular-nums w-4">{si + 1}</span>
                   <p className="font-display text-sm text-white/60 font-light">{ss.title}</p>
                   <div className="flex-1 h-px bg-white/10" />
-                  <button
+                  <ActionButton
                     onClick={() => removeSong(allSongs[si].planSongId)}
                     className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold text-white/40 hover:text-white hover:bg-red-500/60 transition-all leading-none"
                     title="Supprimer ce chant du plan"
                   >
                     ✕
-                  </button>
+                  </ActionButton>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 pl-7">
@@ -1483,13 +1485,13 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
                         ✏️
                       </button>
                       {/* Bouton suppression au hover */}
-                      <button
+                      <ActionButton
                         onClick={e => { e.stopPropagation(); deleteAnn(ann) }}
                         className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 bg-black/70 hover:bg-red-500/80 rounded p-0.5 transition-all text-[10px] leading-none z-20"
                         title="Supprimer l'annonce"
                       >
                         ✕
-                      </button>
+                      </ActionButton>
                       {/* Bouton lancer la vidéo au hover */}
                       {ann.video_url && (
                         <button

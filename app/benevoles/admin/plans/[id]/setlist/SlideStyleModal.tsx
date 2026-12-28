@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { SLIDE_PRESETS, PRESET_KEYFRAMES, type SlideStyle, type SlideLayout } from '@/lib/slidePresets'
 import { saveArrangementSlideStyle } from './slide-style-action'
@@ -214,21 +215,23 @@ export function SlideStyleModal({ songTitle, arrangementId, planId, initialStyle
 
           {/* Footer */}
           <div className="px-6 pb-6 pt-2 flex items-center gap-3">
-            <button
+            <ActionButton
+              pending={isPending} inline
               onClick={handleSave}
               disabled={isPending}
               className="flex-1 bg-teal text-white font-sans text-sm font-medium py-3 rounded-2xl hover:bg-teal/90 transition-colors disabled:opacity-50"
             >
               {isPending ? 'Enregistrement…' : 'Enregistrer'}
-            </button>
+            </ActionButton>
             {initialStyle && (
-              <button
+              <ActionButton
+                pending={isPending}
                 onClick={handleReset}
                 disabled={isPending}
                 className="px-4 py-3 rounded-2xl border border-gray-200 font-sans text-sm text-dark/50 hover:text-dark hover:border-gray-300 transition-colors disabled:opacity-50"
               >
                 Réinitialiser
-              </button>
+              </ActionButton>
             )}
             <button
               onClick={onClose}

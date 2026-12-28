@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { createChurch } from './actions'
 
@@ -73,13 +74,14 @@ export function ChurchForm() {
         </p>
       )}
 
-      <button
+      <ActionButton
+        pending={pending} inline
         type="submit"
         disabled={pending}
         className="w-full bg-teal text-white font-sans text-sm rounded-lg px-4 py-2.5 hover:bg-teal-dark transition-colors disabled:opacity-50"
       >
         {pending ? 'Création en cours…' : 'Créer l\'église'}
-      </button>
+      </ActionButton>
     </form>
   )
 }

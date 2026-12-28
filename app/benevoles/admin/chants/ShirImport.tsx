@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition, useCallback } from 'react'
 import { parseChordPro } from '@/lib/parseChordPro'
 
@@ -124,13 +125,14 @@ export function ShirImport({ onImport }: Props) {
                   placeholder="Titre du chant, artiste…"
                   className="flex-1 border border-teal/20 rounded-lg px-3 py-2 font-sans text-sm text-dark placeholder:text-dark/30 focus:outline-none focus:border-teal/40"
                 />
-                <button
+                <ActionButton
+                  pending={loading}
                   onClick={search}
                   disabled={loading || !query.trim()}
                   className="px-4 py-2 bg-teal text-white rounded-lg font-sans text-sm font-medium hover:bg-teal/90 disabled:opacity-40"
                 >
-                  {loading ? '…' : 'Chercher'}
-                </button>
+                  Chercher
+                </ActionButton>
               </div>
             )}
 
@@ -143,7 +145,8 @@ export function ShirImport({ onImport }: Props) {
                 <p className="font-sans text-xs text-dark/30 text-center py-8">Chargement…</p>
               )}
               {!loading && list.map(r => (
-                <button
+                <ActionButton
+                  pending={!!fetchingTitle} inline
                   key={r.title}
                   onClick={() => importSong(r.title)}
                   disabled={!!fetchingTitle}
@@ -155,7 +158,7 @@ export function ShirImport({ onImport }: Props) {
                   <span className="font-sans text-xs text-teal/50 shrink-0 ml-3">
                     {fetchingTitle === r.title ? '⏳ Import…' : 'Importer →'}
                   </span>
-                </button>
+                </ActionButton>
               ))}
             </div>
 
@@ -163,12 +166,13 @@ export function ShirImport({ onImport }: Props) {
             {tab === 'browse' && !loading && (
               <div className="flex gap-2 px-4 py-3 border-t border-teal/10">
                 {browseCont && (
-                  <button
+                  <ActionButton
+                    pending={loading}
                     onClick={() => browse(browseCont)}
                     className="flex-1 py-2 bg-teal/10 hover:bg-teal/20 text-teal rounded-lg font-sans text-xs font-medium transition-colors"
                   >
                     Suivants →
-                  </button>
+                  </ActionButton>
                 )}
               </div>
             )}

@@ -1,7 +1,9 @@
 import { createClient } from '@/lib/supabase/server'
+import { parisDaysUntil } from '@/lib/timezone'
+import { parisDay } from '@/lib/availability'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { respondAssignment } from '../admin/plans/actions'
+import { PendingResponses, type PendingResponse } from './PendingResponses'
 import { CancelAssignmentButton } from './CancelAssignmentButton'
 import { PushManager } from '../_components/PushManager'
 import { PushPromptCard } from '../_components/PushPromptCard'
@@ -50,7 +52,12 @@ export default async function DashboardPage() {
       return dA.localeCompare(dB)
     })
 
-  const pending       = upcoming.filter(a => a.status === 'pending')
+  const toConfirm: PendingResponse[] = upcoming.filter(a => a.status === 'pending').map(a => {
+    const plan = a.plans     as unknown as { title: string; service_date: string } | null
+    const pos  = a.positions as unknown as { name: string } | null
+    const team = a.teams     as unknown as { name: string } | null
+    return { id: a.id, title: plan?.title ?? null, role: pos?.name ?? team?.name ?? null, serviceDate: plan?.service_date ?? null }
+  })
   const nextConfirmed = upcoming.find(a => a.status === 'confirmed')
   const nextPlan      = nextConfirmed
     ? nextConfirmed.plans as unknown as { id: string; title: string; service_date: string } | null
@@ -66,15 +73,15 @@ export default async function DashboardPage() {
   }).length
 
   const daysUntil = nextPlan
-    ? Math.ceil((new Date(nextPlan.service_date).getTime() - now.getTime()) / 86_400_000)
+    ? parisDaysUntil(nextPlan.service_date, now)
     : null
 
-  const todayLabel = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-  const mobileDateLabel = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase()
+  const todayLabel = now.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const mobileDateLabel = now.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase()
   const initials = `${profile?.first_name?.[0] ?? ''}${profile?.last_name?.[0] ?? ''}`.toUpperCase() || 'B'
 
   const fmtDate = (iso: string, opts: Intl.DateTimeFormatOptions) => {
-    const s = new Date(iso).toLocaleDateString('fr-FR', opts)
+    const s = new Date(iso).toLocaleDateString('fr-FR', { ...opts, timeZone: 'Europe/Paris' })
     return s.charAt(0).toUpperCase() + s.slice(1)
   }
 
@@ -88,7 +95,7 @@ export default async function DashboardPage() {
         {/* En-tête : date + bonjour + avatar */}
         <div
           className="px-5 pb-5 flex items-start justify-between"
-          style={{ paddingTop: 'max(env(safe-area-inset-top, 0px) + 16px, 52px)' }}
+          style={{ paddingTop: 'max(var(--safe-top) + 16px, 52px)' }}
         >
           <div>
             <p className="font-sans text-[11px] uppercase tracking-widest text-teal font-semibold">
@@ -123,7 +130,7 @@ export default async function DashboardPage() {
                   Prochain service
                 </p>
                 <span className="shrink-0 font-sans text-sm text-white/80 bg-white/15 px-3 py-0.5 rounded-full">
-                  {new Date(nextPlan.service_date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                  {new Date(nextPlan.service_date).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' })}
                 </span>
               </div>
               <h2 className="font-display text-[1.9rem] text-white font-light leading-tight">
@@ -148,53 +155,7 @@ export default async function DashboardPage() {
             </div>
           )}
 
-          {/* À confirmer */}
-          {pending.length > 0 && (
-            <section>
-              <div className="flex items-center gap-2 mb-3 px-1">
-                <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                <p className="font-sans text-[11px] uppercase tracking-widest font-bold text-dark/55">
-                  À confirmer
-                </p>
-                <span className="w-5 h-5 rounded-full bg-amber-400 text-white font-sans text-[11px] font-bold flex items-center justify-center leading-none shrink-0">
-                  {pending.length}
-                </span>
-              </div>
-              <div className="space-y-3">
-                {pending.map(a => {
-                  const plan = a.plans     as unknown as { id: string; title: string; service_date: string } | null
-                  const pos  = a.positions as unknown as { name: string } | null
-                  const team = a.teams     as unknown as { name: string } | null
-                  const dateLabel = plan?.service_date
-                    ? fmtDate(plan.service_date, { weekday: 'long', day: 'numeric', month: 'long' })
-                    : '—'
-                  const subtitle = [plan?.title, pos?.name ?? team?.name].filter(Boolean).join(' · ')
-                  return (
-                    <div key={a.id} className="bg-white rounded-2xl p-5 shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
-                      <p className="font-display text-xl text-dark">{dateLabel}</p>
-                      <p className="font-sans text-sm text-dark/45 mt-0.5">{subtitle}</p>
-                      <div className="flex items-center gap-3 mt-4">
-                        <form action={respondAssignment} className="flex-1">
-                          <input type="hidden" name="assignment_id" value={a.id} />
-                          <input type="hidden" name="status" value="declined" />
-                          <button type="submit" className="w-full py-3 bg-white border border-dark/10 text-coral rounded-2xl font-sans text-sm font-medium hover:bg-coral/5 transition-colors">
-                            Décliner
-                          </button>
-                        </form>
-                        <form action={respondAssignment} className="flex-1">
-                          <input type="hidden" name="assignment_id" value={a.id} />
-                          <input type="hidden" name="status" value="confirmed" />
-                          <button type="submit" className="w-full py-3 bg-teal-dark text-white rounded-2xl font-sans text-sm font-medium hover:opacity-90 transition-opacity">
-                            Je serai présent·e
-                          </button>
-                        </form>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </section>
-          )}
+          <PendingResponses items={toConfirm} now={now} />
 
           {/* Prompt notifications push */}
           <PushPromptCard />
@@ -278,47 +239,7 @@ export default async function DashboardPage() {
             {/* ── Colonne gauche ── */}
             <div className="flex-1 min-w-0 space-y-6">
 
-              {pending.length > 0 && (
-                <section>
-                  <div className="flex items-center gap-2.5 mb-4">
-                    <h2 className="font-display text-2xl text-dark font-light">À confirmer</h2>
-                    <span className="w-6 h-6 rounded-full bg-amber-400 text-white font-sans text-xs font-bold flex items-center justify-center leading-none shrink-0">
-                      {pending.length}
-                    </span>
-                  </div>
-                  <div className="space-y-3">
-                    {pending.map(a => {
-                      const plan = a.plans     as unknown as { id: string; title: string; service_date: string } | null
-                      const pos  = a.positions as unknown as { name: string } | null
-                      const team = a.teams     as unknown as { name: string } | null
-                      const d    = plan?.service_date ? new Date(plan.service_date) : null
-                      const dateLabel = d ? fmtDate(plan!.service_date, { weekday: 'long', day: 'numeric', month: 'long' }) : '—'
-                      const time = d ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''
-                      const subtitle = [plan?.title, pos?.name ?? team?.name, time].filter(Boolean).join(' · ')
-                      return (
-                        <div key={a.id} className="bg-white rounded-2xl border border-dark/8 border-l-[4px] border-l-amber-400 px-6 py-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4">
-                          <div className="min-w-0">
-                            <p className="font-display text-xl text-dark font-light">{dateLabel}</p>
-                            <p className="font-sans text-sm text-dark/45 mt-0.5">{subtitle}</p>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <form action={respondAssignment}>
-                              <input type="hidden" name="assignment_id" value={a.id} />
-                              <input type="hidden" name="status" value="declined" />
-                              <button type="submit" className="px-4 py-2 bg-white border border-dark/15 text-dark/60 rounded-full font-sans text-sm hover:bg-dark/5 transition-colors">Décliner</button>
-                            </form>
-                            <form action={respondAssignment}>
-                              <input type="hidden" name="assignment_id" value={a.id} />
-                              <input type="hidden" name="status" value="confirmed" />
-                              <button type="submit" className="px-4 py-2 bg-teal-dark text-white rounded-full font-sans text-sm font-medium hover:opacity-90 transition-opacity">Je serai présent·e</button>
-                            </form>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </section>
-              )}
+              <PendingResponses items={toConfirm} now={now} />
 
               <section>
                 <div className="flex items-center justify-between mb-4">
@@ -333,10 +254,10 @@ export default async function DashboardPage() {
                         const pos  = a.positions as unknown as { name: string } | null
                         const team = a.teams     as unknown as { name: string } | null
                         const d    = plan?.service_date ? new Date(plan.service_date) : null
-                        const weekday = d ? d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '').toUpperCase() : ''
-                        const dayNum  = d ? d.getDate() : ''
-                        const month   = d ? d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '').toUpperCase() : ''
-                        const time    = d ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''
+                        const weekday = d ? d.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'short' }).replace('.', '').toUpperCase() : ''
+                        const dayNum  = d ? Number(parisDay(d).slice(8)) : ''
+                        const month   = d ? d.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', month: 'short' }).replace('.', '').toUpperCase() : ''
+                        const time    = d ? d.toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }) : ''
                         const details = [time, pos?.name, team?.name].filter(Boolean).join(' · ')
                         const isDeclined = a.status === 'declined'
                         return (
@@ -352,7 +273,7 @@ export default async function DashboardPage() {
                             </div>
                             <div className="flex items-center gap-3 shrink-0">
                               {a.status === 'confirmed' && <span className="px-2.5 py-1 rounded-full font-sans text-xs font-medium bg-green-50 text-green-700 border border-green-200">Confirmé</span>}
-                              {a.status === 'pending'   && <span className="px-2.5 py-1 rounded-full font-sans text-xs font-medium bg-amber-50 text-amber-600 border border-amber-200">En attente</span>}
+                              {a.status === 'pending'   && <span className="px-2.5 py-1 rounded-full font-sans text-xs font-medium bg-coral/10 text-dark border border-coral/40">À confirmer</span>}
                               {a.status === 'declined'  && <span className="px-2.5 py-1 rounded-full font-sans text-xs font-medium bg-red-50 text-red-400 border border-red-100">Décliné</span>}
                               {a.status === 'confirmed' && <CancelAssignmentButton assignmentId={a.id} />}
                             </div>
@@ -377,7 +298,7 @@ export default async function DashboardPage() {
                   <div className="flex items-start justify-between gap-2 mb-4">
                     <p className="font-sans text-[10px] uppercase tracking-widest text-white/50 font-semibold mt-0.5">Prochain service</p>
                     <span className="shrink-0 font-sans text-xs text-white bg-black/20 px-2.5 py-1 rounded-full">
-                      {new Date(nextPlan.service_date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                      {new Date(nextPlan.service_date).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
                   <p className="font-display text-2xl text-white font-light leading-tight">

@@ -143,6 +143,7 @@ export async function GET(req: NextRequest) {
             // Push notification en complément
             const dayLabel = days === 1 ? 'demain' : `dans ${days} jours`
             const dateStr = new Date(plan.service_date).toLocaleDateString('fr-FR', {
+              timeZone: 'Europe/Paris',
               weekday: 'long', day: 'numeric', month: 'long',
             })
             const pushBody = isPending && days <= 2

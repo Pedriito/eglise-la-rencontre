@@ -1,3 +1,4 @@
+import { ActionButton } from '@/app/components/ActionButton'
 import React from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -70,7 +71,7 @@ export default async function PastoralePage({
 
   return (
     <div className="min-h-screen bg-teal-50">
-      <header className="bg-white border-b border-teal/20 px-4 md:px-6 pb-4 flex items-center gap-4" style={{ paddingTop: 'max(env(safe-area-inset-top, 0px) + 16px, 16px)' }}>
+      <header className="bg-white border-b border-teal/20 px-4 md:px-6 pb-4 flex items-center gap-4" style={{ paddingTop: 'max(var(--safe-top) + 16px, 16px)' }}>
         <div className="flex-1 min-w-0">
           <p className="font-sans text-xs text-dark/40 uppercase tracking-widest font-medium">Accompagnement</p>
           <h1 className="font-display text-2xl text-dark font-light">Pastorale</h1>
@@ -155,18 +156,18 @@ export default async function PastoralePage({
                               const { resolvePrayerRequest } = await import('./actions')
                               await resolvePrayerRequest(pr.id)
                             }}>
-                              <button type="submit" className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-50 text-green-600 font-sans text-xs hover:bg-green-100 transition-colors">
+                              <ActionButton type="submit" className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-50 text-green-600 font-sans text-xs hover:bg-green-100 transition-colors">
                                 ✓ Prié
-                              </button>
+                              </ActionButton>
                             </form>
                             <form action={async () => {
                               'use server'
                               const { deletePrayerRequest } = await import('./actions')
                               await deletePrayerRequest(pr.id)
                             }}>
-                              <button type="submit" className="flex items-center justify-center w-7 h-7 rounded-full hover:bg-red-50 text-dark/30 hover:text-red-400 transition-colors">
+                              <ActionButton type="submit" className="flex items-center justify-center w-7 h-7 rounded-full hover:bg-red-50 text-dark/30 hover:text-red-400 transition-colors">
                                 ×
-                              </button>
+                              </ActionButton>
                             </form>
                           </div>
                         </div>

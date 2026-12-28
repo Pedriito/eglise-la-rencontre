@@ -1,5 +1,6 @@
 'use client'
 
+import { IconEyeSlash, IconUser } from '@/app/benevoles/_components/Icons'
 import { useEffect, useState } from 'react'
 import { MobileOpenSlot } from './MobileOpenSlot'
 import { ExcludePositionButton } from '../ExcludePositionButton'
@@ -85,8 +86,8 @@ export function MobileTeamPositions({
                 exclude
                 onToggle={applyToggle}
                 title="Masquer ce poste pour ce service"
-                className="shrink-0 w-7 h-7 rounded-full bg-white shadow-sm border border-dark/10 text-dark/30 flex items-center justify-center text-sm font-bold"
-              >×</ExcludePositionButton>
+                className="shrink-0 w-11 h-11 -mr-1.5 rounded-xl text-dark/40 active:bg-dark/5 flex items-center justify-center"
+              ><IconEyeSlash className="w-5 h-5" /></ExcludePositionButton>
             )}
           </div>
         )) : hasOpenSlots ? (
@@ -118,9 +119,7 @@ export function MobileTeamPositions({
         openPositions.length > 0 ? openPositions.map(pos => (
           <div key={pos.id} className="flex items-center gap-3 border-2 border-dashed border-orange-200 rounded-xl px-3.5 py-2.5 bg-orange-50/30">
             <div className="w-7 h-7 rounded-full border-2 border-dashed border-orange-300 flex items-center justify-center shrink-0 text-orange-300">
-              <svg viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5">
-                <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 5a5 5 0 0 1 10 0H3Z" />
-              </svg>
+              <IconUser className="w-4 h-4" />
             </div>
             <span className="font-sans text-sm text-dark/40 italic">
               {hidePositions ? 'Poste disponible' : pos.name}
@@ -129,9 +128,7 @@ export function MobileTeamPositions({
         )) : hasOpenSlots ? (
           <div className="flex items-center gap-3 border-2 border-dashed border-orange-200 rounded-xl px-3.5 py-2.5 bg-orange-50/30">
             <div className="w-7 h-7 rounded-full border-2 border-dashed border-orange-300 flex items-center justify-center shrink-0 text-orange-300">
-              <svg viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5">
-                <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 5a5 5 0 0 1 10 0H3Z" />
-              </svg>
+              <IconUser className="w-4 h-4" />
             </div>
             <span className="font-sans text-sm text-dark/30 italic">Aucun bénévole</span>
           </div>

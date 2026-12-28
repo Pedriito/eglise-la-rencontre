@@ -1,3 +1,4 @@
+import { ActionButton } from '@/app/components/ActionButton'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
 import { sendPasswordResetEmail, sendInviteEmail } from '@/lib/email'
@@ -149,12 +150,12 @@ export default async function ForgotPasswordPage({
                   />
                 </div>
 
-                <button
+                <ActionButton
                   type="submit"
                   className="w-full py-3 bg-teal text-white rounded-lg font-sans text-sm font-medium hover:bg-teal-dark transition-colors"
                 >
                   {isFirstLogin ? 'Recevoir mon lien de création' : 'Envoyer le lien'}
-                </button>
+                </ActionButton>
               </form>
 
               <Link

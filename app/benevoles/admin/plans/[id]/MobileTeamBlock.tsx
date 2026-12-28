@@ -1,5 +1,6 @@
 'use client'
 
+import { IconChevronDown } from '@/app/benevoles/_components/Icons'
 import { useState } from 'react'
 
 /** Carte d'équipe repliable (mobile) : repliée par défaut si le viewer n'a pas
@@ -23,12 +24,7 @@ export function MobileTeamBlock({
         className="w-full px-4 py-3 border-b border-teal/10 flex items-center justify-between gap-2 text-left"
       >
         {header}
-        <svg
-          viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
-          className={`w-3 h-3 text-dark/30 shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`}
-        >
-          <path d="M4 6l4 4 4-4" />
-        </svg>
+        <IconChevronDown className={`w-4 h-4 text-dark/40 shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`} />
       </button>
       {expanded && <div className="p-3 space-y-2">{children}</div>}
     </div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { createSong, updateSong, deleteSong } from './actions'
 import { getEmbedUrl, getPlatformLabel } from '@/lib/videoEmbed'
@@ -148,26 +149,28 @@ export function SongForm({ mode, songId, arrangement, defaultValues, importedVal
           <p className="text-xs text-dark/35 font-sans mt-1">Lien direct vers un fichier MP3 accessible publiquement.</p>
         </div>
 
-        <button
+        <ActionButton
+          pending={isPending} inline
           type="submit"
           disabled={isPending}
           className="w-full py-3 bg-teal hover:bg-teal-dark disabled:opacity-50 text-white rounded-xl font-sans text-sm font-semibold transition-colors"
         >
           {isPending ? 'Enregistrement…' : mode === 'create' ? '+ Créer le chant' : '✓ Enregistrer les modifications'}
-        </button>
+        </ActionButton>
       </form>
 
       {/* Suppression */}
       {mode === 'edit' && songId && (
         <form onSubmit={handleDelete}>
           <input type="hidden" name="song_id" value={songId} />
-          <button
+          <ActionButton
+            pending={isDeleting} inline
             type="submit"
             disabled={isDeleting}
             className="w-full py-2.5 border border-red-200 text-red-400 hover:bg-red-50 disabled:opacity-50 rounded-xl font-sans text-sm transition-colors"
           >
             {isDeleting ? 'Suppression…' : '🗑 Supprimer ce chant'}
-          </button>
+          </ActionButton>
         </form>
       )}
     </div>

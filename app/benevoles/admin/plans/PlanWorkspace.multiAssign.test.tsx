@@ -244,3 +244,24 @@ describe('desktop — plusieurs cadreurs dans l’équipe Production', () => {
     expect(screen.getByText('Ajouter quelqu’un d’autre')).toBeInTheDocument()
   })
 })
+
+// ── Équipe sans poste nommé (ex : Accueil, Sécurité) : on y planifie aussi plusieurs personnes ───
+describe('desktop — équipe sans poste nommé', () => {
+  it('le panneau reste ouvert après une affectation pour enchaîner les suivantes', async () => {
+    const base = detail([]) as unknown as { teams: Record<string, unknown>[] }
+    const accueil = {
+      ...base,
+      teams: [{ ...base.teams[0], id: 'team-accueil', name: 'Accueil', positions: [], candidatesByPosition: {}, candidateProfiles: [BEA, BOB] }],
+    } as never
+    render(<PlanWorkspace {...props} detail={accueil} />)
+
+    fireEvent.click(screen.getByText('Ajouter un bénévole'))
+    fireEvent.click(assignButtonOf('Béa Test'))
+    await waitFor(() => expect(addAssignmentAsyncMock).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.queryByText('Béa Test')).toBeNull())
+
+    fireEvent.click(assignButtonOf('Bob Test'))
+    await waitFor(() => expect(addAssignmentAsyncMock).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('Toutes les personnes possibles sont déjà affectées.')).toBeInTheDocument()
+  })
+})

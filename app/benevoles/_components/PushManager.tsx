@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useEffect, useRef, useState } from 'react'
 import { savePushSubscription, deletePushSubscription, sendTestPush } from '../push-actions'
 
@@ -191,14 +192,15 @@ export function PushManager({ variant }: Props = {}) {
     if (status === 'permission_only') {
       return (
         <div className="flex flex-col items-end gap-1 shrink-0">
-          <button
+          <ActionButton
+            pending={isPending}
             onClick={subscribe}
             disabled={isPending}
             aria-label="Confirmer l'activation"
             style={{ position: 'relative', width: 51, height: 31, borderRadius: 999, background: '#f59e0b', border: 'none', cursor: 'pointer', opacity: isPending ? 0.5 : 1 }}
           >
             <span style={thumbStyle(true)} />
-          </button>
+          </ActionButton>
           <span className="font-sans text-[9px] text-amber-500 font-medium">Confirmer →</span>
         </div>
       )
@@ -207,7 +209,8 @@ export function PushManager({ variant }: Props = {}) {
     const isOn = status === 'subscribed'
     return (
       <div className="flex flex-col items-end gap-1.5 shrink-0">
-        <button
+        <ActionButton
+          pending={isPending}
           onClick={isOn ? unsubscribe : requestPermission}
           disabled={isPending}
           aria-label={isOn ? 'Désactiver les notifications' : 'Activer les notifications'}
@@ -220,15 +223,16 @@ export function PushManager({ variant }: Props = {}) {
           }}
         >
           <span style={thumbStyle(isOn)} />
-        </button>
+        </ActionButton>
         {isOn && (
-          <button
+          <ActionButton
+            pending={isPending}
             onClick={test}
             disabled={isPending}
             className="font-sans text-[10px] text-teal border border-teal/30 px-2 py-0.5 rounded-full hover:bg-teal/5 transition-colors disabled:opacity-40"
           >
             {testSent ? '✓ Reçu !' : 'Tester'}
-          </button>
+          </ActionButton>
         )}
       </div>
     )
@@ -245,16 +249,18 @@ export function PushManager({ variant }: Props = {}) {
         </p>
       )}
       {status === 'unsubscribed' && (
-        <button onClick={requestPermission} disabled={isPending}
+        <ActionButton
+          pending={isPending} onClick={requestPermission} disabled={isPending}
           className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-teal/30 font-sans text-xs text-dark/60 hover:text-teal hover:border-teal/60 transition-colors disabled:opacity-40">
           🔔 Activer les rappels
-        </button>
+        </ActionButton>
       )}
       {status === 'permission_only' && (
-        <button onClick={subscribe} disabled={isPending}
+        <ActionButton
+          pending={isPending} onClick={subscribe} disabled={isPending}
           className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-amber-400 font-sans text-xs text-amber-600 hover:bg-amber-50 transition-colors disabled:opacity-40">
           ✓ Confirmer l&apos;activation
-        </button>
+        </ActionButton>
       )}
       {status === 'subscribed' && (
         <>
@@ -262,14 +268,16 @@ export function PushManager({ variant }: Props = {}) {
             <span className="w-1.5 h-1.5 rounded-full bg-teal inline-block" />
             Rappels activés
           </span>
-          <button onClick={test} disabled={isPending}
+          <ActionButton
+            pending={isPending} onClick={test} disabled={isPending}
             className="font-sans text-[10px] text-dark/30 hover:text-dark/60 transition-colors disabled:opacity-40">
             {testSent ? '✓ Envoyé !' : 'Tester'}
-          </button>
-          <button onClick={unsubscribe} disabled={isPending}
+          </ActionButton>
+          <ActionButton
+            pending={isPending} onClick={unsubscribe} disabled={isPending}
             className="font-sans text-[10px] text-dark/30 hover:text-red-400 transition-colors disabled:opacity-40">
             Désactiver
-          </button>
+          </ActionButton>
         </>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { ActionButton } from '@/app/components/ActionButton'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { addBlockout, removeBlockout } from './actions'
@@ -35,7 +36,7 @@ export default async function IndisponibilitesPage({
     <>
       {/* ══ MOBILE ══ */}
       <div className="lg:hidden min-h-screen bg-teal-50">
-        <div className="px-5 pb-4" style={{ paddingTop: 'max(env(safe-area-inset-top, 0px) + 16px, 52px)' }}>
+        <div className="px-5 pb-4" style={{ paddingTop: 'max(var(--safe-top) + 16px, 52px)' }}>
           <p className="font-sans text-[10px] uppercase tracking-widest text-teal font-semibold">Disponibilité</p>
           <h1 className="font-display text-[2.4rem] text-dark font-light leading-tight mt-0.5">Mes indispos</h1>
           <p className="font-sans text-sm text-dark/50 mt-2 leading-snug">
@@ -96,13 +97,13 @@ export default async function IndisponibilitesPage({
                 <p className="font-sans text-xs text-red-500">La date de fin doit être après la date de début.</p>
               )}
 
-              <button
+              <ActionButton
                 type="submit"
                 className="w-full py-3.5 text-white rounded-xl font-sans text-sm font-semibold"
                 style={{ background: 'linear-gradient(135deg, #5A9EA6, #3D7D85)' }}
               >
                 Enregistrer
-              </button>
+              </ActionButton>
             </form>
           </div>
 
@@ -131,11 +132,11 @@ export default async function IndisponibilitesPage({
                       </div>
                       <form action={removeBlockout} className="shrink-0">
                         <input type="hidden" name="id" value={b.id} />
-                        <button type="submit" className="w-8 h-8 rounded-full bg-red-50 text-red-400 flex items-center justify-center hover:bg-red-100 transition-colors">
+                        <ActionButton type="submit" className="w-8 h-8 rounded-full bg-red-50 text-red-400 flex items-center justify-center hover:bg-red-100 transition-colors">
                           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                           </svg>
-                        </button>
+                        </ActionButton>
                       </form>
                     </div>
                   )
@@ -193,7 +194,7 @@ export default async function IndisponibilitesPage({
                     <input name="reason" type="text" placeholder="Vacances, voyage, maladie…" className="w-full px-3 py-2 rounded-lg border border-teal/30 bg-teal-50 text-dark placeholder:text-dark/30 font-sans text-sm focus:outline-none focus:ring-2 focus:ring-teal/40" />
                   </div>
                   {params.error === 'dates' && <p className="text-sm text-red-500 font-sans">La date de fin doit être après la date de début.</p>}
-                  <button type="submit" className="w-full py-2.5 bg-teal text-white rounded-lg font-sans text-sm font-medium hover:bg-teal-dark transition-colors">Enregistrer</button>
+                  <ActionButton type="submit" className="w-full py-2.5 bg-teal text-white rounded-lg font-sans text-sm font-medium hover:bg-teal-dark transition-colors">Enregistrer</ActionButton>
                 </form>
               </div>
             </section>
@@ -221,7 +222,7 @@ export default async function IndisponibilitesPage({
                           </div>
                           <form action={removeBlockout} className="shrink-0">
                             <input type="hidden" name="id" value={b.id} />
-                            <button type="submit" className="text-dark/30 hover:text-red-400 transition-colors font-sans text-sm">Supprimer</button>
+                            <ActionButton type="submit" className="text-dark/30 hover:text-red-400 transition-colors font-sans text-sm">Supprimer</ActionButton>
                           </form>
                         </div>
                       )

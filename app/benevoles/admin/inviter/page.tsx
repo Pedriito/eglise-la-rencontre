@@ -1,3 +1,4 @@
+import { ActionButton } from '@/app/components/ActionButton'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -117,10 +118,11 @@ export default async function InviterPage({
               <p className="text-sm text-red-500 font-sans">{params.error}</p>
             )}
 
-            <button type="submit"
+            <ActionButton
+              type="submit"
               className="w-full py-3 bg-teal text-white rounded-lg font-sans text-sm font-medium hover:bg-teal-dark transition-colors">
               Envoyer l'invitation
-            </button>
+            </ActionButton>
           </form>
         </div>
       </main>

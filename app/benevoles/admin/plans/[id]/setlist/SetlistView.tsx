@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useEffect, useTransition, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -528,7 +529,8 @@ export function SetlistView({ planId, planTitle, songs, announcements, sermons, 
                       {active.allArrangements
                         .filter(a => a.id !== active.arrangement?.id)
                         .map(a => (
-                          <button
+                          <ActionButton
+                            pending={isPending}
                             key={a.id}
                             onClick={() => switchArrangement(a.id)}
                             disabled={isPending}
@@ -538,7 +540,7 @@ export function SetlistView({ planId, planTitle, songs, announcements, sermons, 
                             <span>{a.name}</span>
                             {a.chord_chart_key && <span className="text-teal/60 text-xs">{a.chord_chart_key}</span>}
                             {a.hasChart && <span className="text-xs text-teal/50">· grille dispo</span>}
-                          </button>
+                          </ActionButton>
                         ))
                       }
                     </div>

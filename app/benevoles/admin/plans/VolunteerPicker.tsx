@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { addAssignmentAsync } from './actions'
@@ -23,7 +24,7 @@ function resolveFillTarget(detail: PlanDetail, fillKey: string | null) {
   for (const team of detail.teams) {
     if (!team.visible) continue
     if (kind === 'team' && team.id === id) {
-      return { team, positionId: null as string | null, positionName: null as string | null, allowMultiple: false }
+      return { team, positionId: null as string | null, positionName: null as string | null, allowMultiple: true }
     }
     if (kind === 'pos') {
       const pos = team.positions.find(p => p.id === id)
@@ -145,9 +146,9 @@ function ExternalGuestForm({
         placeholder="email@exemple.com (optionnel)"
         className="w-full px-2.5 py-1.5 rounded-lg border border-teal/30 bg-teal-50/40 text-dark placeholder:text-dark/30 font-sans text-xs focus:outline-none focus:ring-1 focus:ring-teal/40"
       />
-      <button type="submit" disabled={isPending} className="w-full py-1.5 bg-teal text-white rounded-lg font-sans text-xs font-semibold hover:bg-teal-dark transition-colors disabled:opacity-60">
+      <ActionButton pending={isPending} inline type="submit" disabled={isPending} className="w-full py-1.5 bg-teal text-white rounded-lg font-sans text-xs font-semibold hover:bg-teal-dark transition-colors disabled:opacity-60">
         {isPending ? 'Envoi…' : 'Inviter'}
-      </button>
+      </ActionButton>
       {error && <p className="font-sans text-[10px] text-red-500">{error}</p>}
     </form>
   )
@@ -174,7 +175,7 @@ export function VolunteerPicker({ planId, detail, fillKey, onClose }: Props) {
   }
 
   const { team, positionId, positionName, allowMultiple } = target
-  // Un poste ouvert à plusieurs bénévoles (Chorale, Choriste) reste sélectionné après une
+  // Un poste ouvert à plusieurs bénévoles (Choriste, Hôtesse…) ou une équipe sans poste nommé reste sélectionné après une
   // affectation : on enchaîne les ajouts sans rouvrir le panneau à chaque personne. La personne
   // qui vient d'être affectée disparaît de la liste au rafraîchissement (déjà sur ce poste).
   const afterAssign = (userId: string) => {
@@ -183,6 +184,8 @@ export function VolunteerPicker({ planId, detail, fillKey, onClose }: Props) {
   }
   // Pour un poste nommé, on ne propose que les bénévoles cochés pour ce poste précis
   // (page Équipe) — sinon (équipe sans postes), tout le pool de l'équipe.
+  const someoneAssigned = justAssigned.length > 0
+    || team.assignments.some(a => a.position_id === positionId && a.user_id !== INVITE_EXT_ID)
   const pool = (positionId ? (team.candidatesByPosition[positionId] ?? []) : team.candidateProfiles)
     .filter(p => !justAssigned.includes(p.id))
   const available = pool.filter(p => !p.unavailable && p.recentCount < 3)
@@ -215,7 +218,9 @@ export function VolunteerPicker({ planId, detail, fillKey, onClose }: Props) {
 
         {available.length === 0 && busy.length === 0 && unavailable.length === 0 && (
           <p className="font-sans text-xs text-dark/40 italic">
-            {positionId
+            {someoneAssigned
+              ? 'Toutes les personnes possibles sont déjà affectées.'
+              : positionId
               ? "Aucun bénévole n'est coché pour ce poste. Ajoutez-le depuis la page Équipe."
               : 'Aucun bénévole disponible pour cette équipe.'}
           </p>

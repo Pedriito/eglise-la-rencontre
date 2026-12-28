@@ -1,3 +1,4 @@
+import { ActionButton } from '@/app/components/ActionButton'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
 
@@ -48,9 +49,11 @@ export default async function RepondreExtPage({
   const team = a.teams as any
 
   const date = new Date(plan.service_date).toLocaleDateString('fr-FR', {
+    timeZone: 'Europe/Paris',
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   })
   const time = new Date(plan.service_date).toLocaleTimeString('fr-FR', {
+    timeZone: 'Europe/Paris',
     hour: '2-digit', minute: '2-digit',
   })
 
@@ -108,22 +111,22 @@ export default async function RepondreExtPage({
               <form action={respond} className="flex-1">
                 <input type="hidden" name="assignment_id" value={id} />
                 <input type="hidden" name="status" value="confirmed" />
-                <button
+                <ActionButton
                   type="submit"
                   className="w-full py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-sans font-semibold text-sm transition-colors"
                 >
                   ✓ Je confirme
-                </button>
+                </ActionButton>
               </form>
               <form action={respond} className="flex-1">
                 <input type="hidden" name="assignment_id" value={id} />
                 <input type="hidden" name="status" value="declined" />
-                <button
+                <ActionButton
                   type="submit"
                   className="w-full py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl font-sans font-semibold text-sm transition-colors"
                 >
                   ✕ Je décline
-                </button>
+                </ActionButton>
               </form>
             </div>
           </div>
