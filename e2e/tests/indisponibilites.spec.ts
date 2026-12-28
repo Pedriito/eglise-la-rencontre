@@ -347,6 +347,9 @@ test.describe('6. Autres chemins de planification', () => {
     await addBlockout(refs.ids.paul, '2026-11-08')
     const admin = await as('admin')
     await gotoPlan(admin, plan.id, 'Culte source')
+    // Sur ordinateur, l'action est rangée dans le menu « ⋯ » de la tuile du service.
+    const more = admin.getByRole('button', { name: 'Autres actions' }).filter({ visible: true })
+    if (await more.count()) await more.first().click()
     await admin.getByRole('button', { name: '+ Planifier une autre date' }).filter({ visible: true }).first().click()
     const input = admin.locator('input[name="service_date"][type="datetime-local"]').filter({ visible: true }).first()
     await expect(input).toHaveValue('2026-11-08T10:00')

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { deletePlan, sendSingleInvitation } from './actions'
+import { sendSingleInvitation } from './actions'
 import { ExcludePositionButton } from './ExcludePositionButton'
 import { PlanTimeEditor } from './PlanTimeEditor'
 import { RemoveAssignmentButton } from './RemoveAssignmentButton'
@@ -18,6 +18,8 @@ import VideoSection from './[id]/VideoSection'
 import ShareButton from './[id]/ShareButton'
 import { AddPlanDateForm } from './[id]/AddPlanDateForm'
 import { PlanTeamsManager } from './[id]/PlanTeamsManager'
+import { DeletePlanButton } from './[id]/DeletePlanButton'
+import { teamProgress } from './teamProgress'
 import { DmSelector } from './DmSelector'
 
 /** Postes instrumentaux éligibles au rôle DM (cf. DmSelector). */
@@ -118,16 +120,8 @@ function OpenSlotCard({
 export function AssignmentBoard({ planId, detail, userId, fillKey, isAdmin, flashError, flashSent, returnTo, onSlotClick }: Props) {
   const { plan, isRehearsal, teams, noTeamAssignments, planSongs, allSongs, announcements, recurringAnnouncements, sermons, videos } = detail
 
-  const { visibleTeams, totalPositions, filledPositions } = useMemo(() => {
-    const visibleTeams = teams.filter(t => t.visible)
-    const positionTeams = visibleTeams.filter(t => t.positions.length > 0)
-    const totalPositions = positionTeams.reduce((s, t) => s + t.positions.length, 0)
-    const filledPositions = positionTeams.reduce((s, t) => {
-      const filledIds = new Set(t.assignments.map(a => a.position_id).filter(Boolean))
-      return s + t.positions.filter(p => filledIds.has(p.id)).length
-    }, 0)
-    return { visibleTeams, totalPositions, filledPositions }
-  }, [teams])
+  const visibleTeams = useMemo(() => teams.filter(t => t.visible), [teams])
+  const [moreOpen, setMoreOpen] = useState(false)
 
   // Dépliées si le viewer est membre de l'équipe, ou s'il y est affecté sur ce service.
   // L'appartenance seule ne suffit pas côté affectation : une équipe encore vide (aucune
@@ -150,6 +144,9 @@ export function AssignmentBoard({ planId, detail, userId, fillKey, isAdmin, flas
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serverExcludedKey])
 
+  // Suit l'état local : le total baisse dès qu'un poste est retiré.
+  const progress = useMemo(() => teamProgress(visibleTeams, localExcluded), [visibleTeams, localExcluded])
+
   function applyToggle(positionId: string, exclude: boolean) {
     setLocalExcluded(prev => (
       exclude
@@ -166,29 +163,29 @@ export function AssignmentBoard({ planId, detail, userId, fillKey, isAdmin, flas
       {flashSent && <FlashMessage message="Invitation envoyée avec succès." type="success" />}
 
       {/* Hero */}
-      <div className="bg-gradient-to-br from-teal to-teal-dark rounded-2xl px-6 py-5 text-white shadow-lg shadow-teal/20">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="font-sans text-[10px] uppercase tracking-widest font-semibold text-white/70 capitalize">
-              {date} ·{' '}
-              <PlanTimeEditor
-                planId={planId}
-                serviceDate={plan.service_date}
-                className="font-sans text-[10px] uppercase tracking-widest font-semibold text-white/70 hover:text-white transition-colors cursor-pointer hover:underline decoration-dotted tabular-nums"
-                inputClassName="font-sans text-[10px] border border-white/30 rounded px-1 bg-white/10 text-white focus:outline-none focus:border-white/60"
-              />
-            </p>
-            <div className="flex items-center gap-2 mt-0.5">
-              <h2 className="font-display text-2xl font-semibold leading-tight truncate">{plan.title}</h2>
-              {isRehearsal && (
-                <span className="inline-flex items-center gap-1 font-sans text-[11px] bg-white/15 px-2 py-0.5 rounded-full shrink-0"><IconMusicalNote className="w-3 h-3" /> Répétition</span>
-              )}
-            </div>
-            {detail.pendingCount > 0 && (
-              <p className="font-sans text-xs text-white/80 mt-2">{detail.pendingCount} réponse{detail.pendingCount > 1 ? 's' : ''} en attente</p>
+      <div className="rounded-2xl overflow-hidden bg-white shadow-lg shadow-teal/20">
+        <div className="bg-gradient-to-br from-teal to-teal-dark px-6 py-5 text-white">
+          <p className="font-sans text-[10px] uppercase tracking-widest font-semibold text-white/70 capitalize">
+            {date} ·{' '}
+            <PlanTimeEditor
+              planId={planId}
+              serviceDate={plan.service_date}
+              className="font-sans text-[10px] uppercase tracking-widest font-semibold text-white/70 hover:text-white transition-colors cursor-pointer hover:underline decoration-dotted tabular-nums"
+              inputClassName="font-sans text-[10px] border border-white/30 rounded px-1 bg-white/10 text-white focus:outline-none focus:border-white/60"
+            />
+          </p>
+          <div className="flex items-center flex-wrap gap-2 mt-0.5">
+            <h2 className="font-display text-2xl font-semibold leading-tight">{plan.title}</h2>
+            {isRehearsal && (
+              <span className="inline-flex items-center gap-1 font-sans text-[11px] bg-white/15 px-2 py-0.5 rounded-full shrink-0"><IconMusicalNote className="w-3 h-3" /> Répétition</span>
             )}
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Pour un culte, les réponses en attente sont rappelées dans le bloc « Équipes ». */}
+          {isRehearsal && detail.pendingCount > 0 && (
+            <p className="font-sans text-xs text-white/80 mt-2">{detail.pendingCount} réponse{detail.pendingCount > 1 ? 's' : ''} en attente</p>
+          )}
+
+          <div className="flex items-center flex-wrap gap-2 mt-4">
             <ShareButton planId={planId} />
             <Link href={`/benevoles/admin/plans/${planId}/setlist`} className="inline-flex items-center gap-1.5 font-sans text-xs font-semibold px-3 py-1.5 bg-white/15 hover:bg-white/25 rounded-lg transition-colors">
               <IconPlay className="w-3.5 h-3.5" /> Live
@@ -196,39 +193,35 @@ export function AssignmentBoard({ planId, detail, userId, fillKey, isAdmin, flas
             <Link href={`/benevoles/admin/plans/${planId}/setlist?projection=1`} className="inline-flex items-center gap-1.5 font-sans text-xs font-semibold px-3 py-1.5 bg-white/15 hover:bg-white/25 rounded-lg transition-colors">
               <IconProjector className="w-3.5 h-3.5" /> Projection
             </Link>
-            {isAdmin && (
-              <form action={deletePlan}>
-                <input type="hidden" name="plan_id" value={planId} />
-                <button type="submit" className="font-sans text-xs text-white/60 hover:text-white transition-colors px-1">Supprimer</button>
-              </form>
-            )}
+            <button
+              type="button"
+              onClick={() => setMoreOpen(o => !o)}
+              aria-expanded={moreOpen}
+              aria-label="Autres actions"
+              className="font-sans text-sm font-bold leading-none px-3 py-1.5 bg-white/15 hover:bg-white/25 rounded-lg transition-colors"
+            >
+              ⋯
+            </button>
           </div>
-        </div>
 
-        {/* Équipes + planifier une autre date */}
-        <div className="mt-3 pt-3 border-t border-white/20 space-y-2">
-          {!isRehearsal && (
-            <PlanTeamsManager
-              planId={planId}
-              teams={detail.availableTeams}
-              currentTeamIds={plan.team_ids ?? null}
-            />
+          {moreOpen && (
+            <div className="mt-3 pt-3 border-t border-white/20 flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <AddPlanDateForm planId={planId} currentServiceDate={plan.service_date} />
+              </div>
+              {isAdmin && <DeletePlanButton planId={planId} label={`« ${plan.title} » du ${date}`} />}
+            </div>
           )}
-          <AddPlanDateForm planId={planId} currentServiceDate={plan.service_date} />
         </div>
 
-        {totalPositions > 0 && (
-          <div className="mt-4">
-            <div className="flex items-center justify-between text-xs font-sans text-white/80 mb-1.5">
-              <span>Postes pourvus</span>
-              <span className="font-semibold">{filledPositions} / {totalPositions}</span>
-            </div>
-            <div className="flex gap-1">
-              {Array.from({ length: totalPositions }).map((_, i) => (
-                <span key={i} className={`flex-1 h-1.5 rounded-full ${i < filledPositions ? 'bg-white' : 'bg-white/25'}`} />
-              ))}
-            </div>
-          </div>
+        {!isRehearsal && (
+          <PlanTeamsManager
+            planId={planId}
+            teams={detail.availableTeams}
+            currentTeamIds={plan.team_ids ?? null}
+            progress={progress}
+            pendingCount={detail.pendingCount}
+          />
         )}
       </div>
 

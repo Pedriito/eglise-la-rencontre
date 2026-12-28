@@ -18,6 +18,7 @@ import { RemoveAssignmentButton } from '../RemoveAssignmentButton'
 import { MobileSongsList } from './MobileSongsList'
 import { AddPlanDateForm } from './AddPlanDateForm'
 import { PlanTeamsManager } from './PlanTeamsManager'
+import { teamProgress } from '../teamProgress'
 import { DmSelector } from '../DmSelector'
 import { MobileTeamBlock } from './MobileTeamBlock'
 import { MobileTeamPositions } from './MobileTeamPositions'
@@ -113,11 +114,8 @@ export default async function PlanDetailPage({
 
         {/* Hero card */}
         <div className="mx-4 mb-4">
-          <div
-            className="rounded-3xl overflow-hidden text-white"
-            style={{ background: 'linear-gradient(135deg, #5A9EA6, #3D7D85)' }}
-          >
-            <div className="p-5">
+          <div className="rounded-3xl overflow-hidden bg-white">
+            <div className="p-5 text-white" style={{ background: 'linear-gradient(135deg, #5A9EA6, #3D7D85)' }}>
               <p className="font-sans text-[10px] uppercase tracking-widest text-white/55 font-semibold mb-1">
                 {typeLabel}
               </p>
@@ -142,20 +140,22 @@ export default async function PlanDetailPage({
                 </div>
               )}
 
-              {/* Équipes + planifier une autre date */}
               {canManage && (
-                <div className="mt-3 pt-3 border-t border-white/15 space-y-2">
-                  {!isRehearsal && (
-                    <PlanTeamsManager
-                      planId={id}
-                      teams={availableTeams}
-                      currentTeamIds={plan.team_ids ?? null}
-                    />
-                  )}
+                <div className="mt-3 pt-3 border-t border-white/15">
                   <AddPlanDateForm planId={id} currentServiceDate={plan.service_date} />
                 </div>
               )}
             </div>
+
+            {canManage && !isRehearsal && (
+              <PlanTeamsManager
+                planId={id}
+                teams={availableTeams}
+                currentTeamIds={plan.team_ids ?? null}
+                progress={teamProgress(teams, plan.excluded_position_ids ?? [])}
+                pendingCount={detail.pendingCount}
+              />
+            )}
           </div>
         </div>
 
