@@ -196,7 +196,8 @@ export function BenevoleNav({ permission, firstName, lastName }: Props) {
 
       {/* ── Bottom navigation mobile — Liquid Glass ── */}
       <nav
-        className="lg:hidden fixed z-30"
+        data-mobile-nav=""
+        className="lg:hidden fixed z-30 mobile-nav-bar"
         style={{
           bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
           left: '12px',
@@ -207,6 +208,7 @@ export function BenevoleNav({ permission, firstName, lastName }: Props) {
           borderRadius: '28px',
           border: '0.5px solid rgba(255,255,255,0.6)',
           boxShadow: '0 8px 40px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04), inset 0 0.5px 0 rgba(255,255,255,0.8)',
+          transition: 'transform 0.3s ease, opacity 0.3s ease',
         }}
       >
         {(() => {

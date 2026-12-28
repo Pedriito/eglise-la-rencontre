@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { BenevoleNav } from './_components/BenevoleNav'
+import { BenevoleContentWrapper } from './_components/BenevoleContentWrapper'
 import { PwaInstallBanner } from './_components/PwaInstallBanner'
 import { ServiceWorkerRegistrar } from './_components/ServiceWorkerRegistrar'
 
@@ -16,15 +17,15 @@ export default async function BenevoleLayout({ children }: { children: React.Rea
     .single()
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-dvh">
       <BenevoleNav
         permission={profile?.permission ?? 'viewer'}
         firstName={profile?.first_name ?? ''}
         lastName={profile?.last_name ?? ''}
       />
-      <div className="flex-1 lg:ml-60 min-w-0 pb-28 lg:pb-0">
+      <BenevoleContentWrapper>
         {children}
-      </div>
+      </BenevoleContentWrapper>
       <PwaInstallBanner />
       <ServiceWorkerRegistrar />
     </div>

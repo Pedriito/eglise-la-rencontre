@@ -1,18 +1,18 @@
 'use client'
 
-import { useState, useTransition, useRef, useCallback } from 'react'
+import { useState, useEffect, useTransition, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { IconProjector, IconMusicalNote } from '@/app/benevoles/_components/Icons'
 import { ChordChart } from '@/app/benevoles/chants/[id]/ChordChart'
 import { MediaPlayer } from '@/app/benevoles/chants/[id]/MediaPlayer'
 import { ProjectionView } from './ProjectionView'
-import { updatePlanSongArrangement } from '@/app/benevoles/admin/plans/actions'
+import { updatePlanSongArrangement, updatePlanSongKey } from '@/app/benevoles/admin/plans/actions'
 import { SlideStyleModal } from './SlideStyleModal'
 import { type SlideStyle, getPresetById } from '@/lib/slidePresets'
 import { isSectionHeader, isChordLine } from '@/lib/transpose'
 
-function DrummerChart({ chart, bpm }: { chart: string | null; bpm: number | null }) {
+function DrummerChart({ chart }: { chart: string | null; bpm: number | null }) {
   if (!chart) {
     return (
       <div className="bg-white rounded-xl border border-teal/20 px-4 py-6 text-center">
@@ -26,12 +26,6 @@ function DrummerChart({ chart, bpm }: { chart: string | null; bpm: number | null
 
   return (
     <div className="bg-white rounded-2xl border border-teal/20 p-5 space-y-4">
-      {bpm && (
-        <div className="flex items-center gap-2 pb-3 border-b border-teal/10">
-          <span className="font-sans text-3xl font-bold text-teal tabular-nums">{bpm}</span>
-          <span className="font-sans text-sm text-dark/40 font-medium">BPM</span>
-        </div>
-      )}
       <div className="font-mono text-sm leading-relaxed space-y-0.5">
         {filtered.map((line, i) => {
           if (!line.trim()) return <div key={i} className="h-3" />
@@ -81,13 +75,90 @@ type Props = {
   sermons: Sermon[]
   videos?: PlanVideo[]
   autoProjection?: boolean
+  /** Admin ou éditeur : seuls eux enregistrent la tonalité dans le plan. Les autres transposent pour eux-mêmes
+   *  (sans appel serveur : l'action est refusée et les renverrait vers leur tableau de bord). */
+  canEditKey?: boolean
 }
 
-export function SetlistView({ planId, planTitle, songs, announcements, sermons, videos, autoProjection }: Props) {
+export function SetlistView({ planId, planTitle, songs, announcements, sermons, videos, autoProjection, canEditKey = false }: Props) {
   const router = useRouter()
   const [activeIdx, setActiveIdx] = useState(0)
   const [mobileView, setMobileView] = useState<'list' | 'chart'>('list')
+
+  // Tonalités choisies par l'utilisateur dans cette setlist (planSongId → clé).
+  // Initialisé depuis keySelected en base ; mis à jour localement sans rechargement.
+  const [keyOverrides, setKeyOverrides] = useState<Record<string, string>>(() =>
+    Object.fromEntries(songs.flatMap(s => s.keySelected ? [[s.planSongId, s.keySelected]] : []))
+  )
+  function handleKeyChange(planSongId: string, key: string) {
+    setKeyOverrides(prev => ({ ...prev, [planSongId]: key }))
+    if (canEditKey) updatePlanSongKey(planSongId, key, planId)
+  }
+
+  // Réinitialise le scroll au montage (sécurité sur iOS Safari).
+  useEffect(() => { window.scrollTo(0, 0) }, [])
+
+  // Wake lock — empêche la mise en veille de l'écran (iOS 16.4+, Android Chrome).
+  const [wakeLockEnabled, setWakeLockEnabled] = useState(true)
+  const [wakeLockSupported, setWakeLockSupported] = useState(false)
+  const wakeLockRef = useRef<WakeLockSentinel | null>(null)
+  useEffect(() => {
+    if (!('wakeLock' in navigator)) return
+    setWakeLockSupported(true)
+    type Nav = Navigator & { wakeLock: { request: (t: string) => Promise<WakeLockSentinel> } }
+    async function acquire() {
+      try { wakeLockRef.current = await (navigator as Nav).wakeLock.request('screen') } catch {}
+    }
+    if (wakeLockEnabled) {
+      acquire()
+    } else {
+      wakeLockRef.current?.release().catch(() => {})
+      wakeLockRef.current = null
+    }
+    // iOS libère le lock quand l'onglet passe en arrière-plan ; on le réacquiert au retour.
+    const onVisible = () => { if (document.visibilityState === 'visible' && wakeLockEnabled) acquire() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      wakeLockRef.current?.release().catch(() => {})
+      wakeLockRef.current = null
+    }
+  }, [wakeLockEnabled])
+
   const [drummerMode, setDrummerMode] = useState(false)
+  const [headerVisible, setHeaderVisible] = useState(true)
+  const chartScrollRef = useRef<HTMLDivElement>(null)
+  const lastScrollY = useRef(0)
+
+  useEffect(() => {
+    const el = chartScrollRef.current
+    if (!el || mobileView !== 'chart') {
+      setHeaderVisible(true)
+      document.body.classList.remove('setlist-scrolled')
+      return
+    }
+    lastScrollY.current = 0
+    setHeaderVisible(true)
+    document.body.classList.remove('setlist-scrolled')
+
+    const onScroll = () => {
+      const y = el.scrollTop
+      if (y > lastScrollY.current + 10 && y > 60) {
+        setHeaderVisible(false)
+        document.body.classList.add('setlist-scrolled')
+      } else if (y < lastScrollY.current - 5) {
+        setHeaderVisible(true)
+        document.body.classList.remove('setlist-scrolled')
+      }
+      lastScrollY.current = y
+    }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      el.removeEventListener('scroll', onScroll)
+      document.body.classList.remove('setlist-scrolled')
+    }
+  }, [mobileView])
+
   const [projecting, setProjecting]       = useState(autoProjection ?? false)
   const [styleModalSong, setStyleModalSong] = useState<Song | null>(null)
   const [songStyles, setSongStyles] = useState<Record<string, SlideStyle | null>>({})  // arrangementId → style
@@ -139,7 +210,7 @@ export function SetlistView({ planId, planTitle, songs, announcements, sermons, 
   }
 
   return (
-    <div className="flex h-screen bg-teal-50 overflow-hidden">
+    <div className="flex h-dvh bg-teal-50 overflow-hidden" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 4px)' }}>
       {projecting && (
         <ProjectionView
           planId={planId}
@@ -171,20 +242,38 @@ export function SetlistView({ planId, planTitle, songs, announcements, sermons, 
             <p className="font-display text-base text-dark font-light truncate">{planTitle}</p>
             <p className="font-sans text-xs text-dark/40">{songs.length} chant{songs.length > 1 ? 's' : ''}</p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* Anti-veille */}
+            {wakeLockSupported && (
+              <button
+                onClick={() => setWakeLockEnabled(v => !v)}
+                title={wakeLockEnabled ? 'Écran maintenu allumé — cliquer pour désactiver' : 'Cliquer pour maintenir l\'écran allumé'}
+                className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border font-sans text-sm transition-colors ${
+                  wakeLockEnabled
+                    ? 'bg-amber-50 border-amber-300 text-amber-700'
+                    : 'border-dark/15 text-dark/35 hover:border-dark/30'
+                }`}
+              >
+                ☀️
+              </button>
+            )}
+
             {/* Mode batteur */}
-            <label className="inline-flex items-center gap-1.5 cursor-pointer select-none" title="Mode batteur : masque les accords, affiche le BPM">
-              <input
-                type="checkbox"
-                checked={drummerMode}
-                onChange={e => setDrummerMode(e.target.checked)}
-                className="sr-only"
-              />
-              <span className={`w-7 h-4 rounded-full transition-colors flex items-center px-0.5 ${drummerMode ? 'bg-teal' : 'bg-dark/20'}`}>
-                <span className={`w-3 h-3 rounded-full bg-white shadow transition-transform ${drummerMode ? 'translate-x-3' : 'translate-x-0'}`} />
-              </span>
-              <span className="font-sans text-xs text-dark/50">🥁</span>
-            </label>
+            <button
+              onClick={() => {
+                const next = !drummerMode
+                setDrummerMode(next)
+                if (next) setMobileView('chart')
+              }}
+              title="Mode batteur : masque les accords, affiche le BPM"
+              className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border font-sans text-sm transition-colors ${
+                drummerMode
+                  ? 'bg-teal/10 border-teal/40 text-teal'
+                  : 'border-dark/15 text-dark/35 hover:border-dark/30'
+              }`}
+            >
+              🥁
+            </button>
 
             <button
               onClick={openProjection}
@@ -269,19 +358,33 @@ export function SetlistView({ planId, planTitle, songs, announcements, sermons, 
         {/* ── VUE MOBILE : tous les chants en scroll continu ── */}
         <div className="md:hidden flex flex-col h-full">
           {/* Barre sticky : retour + titre du plan */}
-          <div className="sticky top-0 z-10 bg-white border-b border-teal/20 px-4 py-3 flex items-center gap-3 shrink-0">
-            <button
-              onClick={() => setMobileView('list')}
-              className="text-dark/40 hover:text-dark font-sans text-sm shrink-0"
-            >
-              ← Liste
-            </button>
-            <p className="font-sans text-sm text-dark/50 truncate flex-1">{planTitle}</p>
-            <span className="font-sans text-xs text-dark/50 tabular-nums shrink-0">{songs.length} chant{songs.length > 1 ? 's' : ''}</span>
+          <div className={`sticky top-0 z-10 overflow-hidden transition-all duration-300 ${
+            headerVisible ? 'max-h-16 border-b border-teal/20' : 'max-h-0 border-b-0'
+          }`}>
+            <div className="bg-white px-4 py-3 flex items-center gap-3 shrink-0">
+              <button
+                onClick={() => setMobileView('list')}
+                className="text-dark/40 hover:text-dark font-sans text-sm shrink-0"
+              >
+                ← Liste
+              </button>
+              <p className="font-sans text-sm text-dark/50 truncate flex-1">{planTitle}</p>
+              <button
+                onClick={() => setDrummerMode(v => !v)}
+                title="Mode batteur"
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border font-sans text-xs font-medium transition-colors shrink-0 ${
+                  drummerMode
+                    ? 'bg-teal/10 border-teal/40 text-teal'
+                    : 'border-dark/15 text-dark/35'
+                }`}
+              >
+                🥁 Batteur
+              </button>
+            </div>
           </div>
 
           {/* Scroll continu : tous les chants empilés */}
-          <div className="flex-1 overflow-y-auto overflow-x-hidden min-w-0">
+          <div ref={chartScrollRef} className="flex-1 overflow-y-auto overflow-x-hidden min-w-0">
             {songs.map((s, idx) => (
               <div
                 key={s.planSongId}
@@ -298,7 +401,7 @@ export function SetlistView({ planId, planTitle, songs, announcements, sermons, 
                     <span className="font-sans text-base font-bold text-teal tabular-nums shrink-0">{s.arrangement.bpm} BPM</span>
                   )}
                 </div>
-                {s.arrangement?.name && (
+                {!drummerMode && s.arrangement?.name && (
                   <p className="px-4 pb-2 font-sans text-xs text-dark/35">{s.arrangement.name}</p>
                 )}
 
@@ -308,11 +411,13 @@ export function SetlistView({ planId, planTitle, songs, announcements, sermons, 
                     <DrummerChart chart={s.arrangement?.chord_chart ?? null} bpm={s.arrangement?.bpm ?? null} />
                   ) : s.arrangement?.chord_chart ? (
                     <ChordChart
+                      key={s.planSongId}
                       chart={s.arrangement.chord_chart}
                       originalKey={s.arrangement.chord_chart_key}
-                      initialKey={s.keySelected ?? s.arrangement.chord_chart_key ?? undefined}
+                      initialKey={keyOverrides[s.planSongId] ?? s.arrangement.chord_chart_key ?? undefined}
                       songId={s.song.id}
                       arrangementId={s.arrangement.id}
+                      onKeyChange={(key) => handleKeyChange(s.planSongId, key)}
                     />
                   ) : (
                     <div className="bg-white rounded-xl border border-teal/20 px-4 py-6 text-center">
@@ -330,8 +435,8 @@ export function SetlistView({ planId, planTitle, songs, announcements, sermons, 
                   )}
                 </div>
 
-                {/* Séparateur entre chants */}
-                {idx < songs.length - 1 && (
+                {/* Séparateur entre chants — masqué en mode batteur (titre déjà dans l'en-tête) */}
+                {!drummerMode && idx < songs.length - 1 && (
                   <div className="mx-4 my-4 border-t-2 border-dashed border-teal/15 flex items-center justify-center">
                     <span className="bg-teal-50 px-3 text-xs text-dark/40 font-sans -mt-2.5 relative">
                       {songs[idx + 1]?.song.title}
@@ -403,11 +508,13 @@ export function SetlistView({ planId, planTitle, songs, announcements, sermons, 
               <DrummerChart chart={active.arrangement?.chord_chart ?? null} bpm={active.arrangement?.bpm ?? null} />
             ) : active.arrangement?.chord_chart ? (
               <ChordChart
+                key={active.planSongId}
                 chart={active.arrangement.chord_chart}
                 originalKey={active.arrangement.chord_chart_key}
-                initialKey={active.keySelected ?? active.arrangement.chord_chart_key ?? undefined}
+                initialKey={keyOverrides[active.planSongId] ?? active.arrangement.chord_chart_key ?? undefined}
                 songId={active.song.id}
                 arrangementId={active.arrangement.id}
+                onKeyChange={(key) => handleKeyChange(active.planSongId, key)}
               />
             ) : (
               <div className="bg-white rounded-2xl border border-teal/20 px-5 py-10 text-center space-y-5">

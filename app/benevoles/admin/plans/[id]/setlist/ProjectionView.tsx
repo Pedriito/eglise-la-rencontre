@@ -8,7 +8,6 @@ import { updateSlideLyrics, searchSongsForProjection, removePlanSong, type SongS
 import { deleteAnnouncement } from '@/app/benevoles/admin/plans/[id]/annonces-actions'
 import { fetchBibleVerse, BIBLE_VERSIONS } from '@/lib/bible'
 import { createClient } from '@/lib/supabase/client'
-import { SermonPdfPanel } from './SermonPdfPanel'
 import { getEmbedUrl, getYoutubeThumbnail, getPlatformLabel } from '@/lib/videoEmbed'
 
 type Song = {
@@ -94,6 +93,10 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
   const [projectedAnnouncementId, setProjectedAnnouncementId] = useState<string | null>(null)
   // Vidéo projetée (id)
   const [projectedVideoId, setProjectedVideoId] = useState<string | null>(null)
+  // Pages PDF de prédication rendues pour la grille principale (sermonId → data URLs)
+  const [sermonPagesMap, setSermonPagesMap] = useState<Record<string, string[]>>({})
+  const [sermonErrorMap,  setSermonErrorMap]  = useState<Record<string, string>>({})
+  const sermonRenderRef = useRef<Record<string, boolean>>({})
 
   const allSongs   = [...songs, ...extraSongs].filter(s => !removedSongIds.has(s.planSongId))
   const visibleAnnouncements = announcements.filter(a => !removedAnnIds.has(a.id))
@@ -114,6 +117,28 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
     if (nextInSong) return nextInSong
     const nextSong = songSlides[current.songIdx + 1]
     return nextSong?.slides[0] ?? null
+  })()
+
+  const projectedSermonDataUrl = (() => {
+    if (!projectedSermonLabel) return null
+    for (const sermon of sermons) {
+      const pages = sermonPagesMap[sermon.id] ?? []
+      for (let i = 0; i < pages.length; i++) {
+        if (`${sermon.title} — p.${i + 1}` === projectedSermonLabel) return pages[i]
+      }
+    }
+    return null
+  })()
+
+  const projectedSermonNextDataUrl = (() => {
+    if (!projectedSermonLabel) return null
+    for (const sermon of sermons) {
+      const pages = sermonPagesMap[sermon.id] ?? []
+      for (let i = 0; i < pages.length; i++) {
+        if (`${sermon.title} — p.${i + 1}` === projectedSermonLabel) return pages[i + 1] ?? null
+      }
+    }
+    return null
   })()
 
   // Lignes effectives (avec override éventuel)
@@ -225,6 +250,36 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
     supabase.from('media_files').select('id, name, url').eq('type', 'image').order('created_at', { ascending: false })
       .then(({ data }) => { if (data) setMediaFiles(data) })
   }, [])
+
+  // Rendu PDF des sermons pour la grille principale
+  useEffect(() => {
+    if (sermons.length === 0) return
+    for (const sermon of sermons) {
+      if (sermonPagesMap[sermon.id] || sermonRenderRef.current[sermon.id]) continue
+      sermonRenderRef.current[sermon.id] = true
+      ;(async (s: typeof sermon) => {
+        try {
+          const pdfjsLib = await import('pdfjs-dist')
+          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
+          const pdf = await pdfjsLib.getDocument({ url: s.url, withCredentials: false }).promise
+          const urls: string[] = []
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i)
+            const viewport = page.getViewport({ scale: 1.5 })
+            const canvas = document.createElement('canvas')
+            canvas.width = viewport.width
+            canvas.height = viewport.height
+            await page.render({ canvasContext: canvas.getContext('2d')!, viewport }).promise
+            urls.push(canvas.toDataURL('image/jpeg', 0.85))
+            setSermonPagesMap(prev => ({ ...prev, [s.id]: [...urls] }))
+          }
+        } catch (err) {
+          setSermonErrorMap(prev => ({ ...prev, [s.id]: err instanceof Error ? err.message : 'Erreur inconnue' }))
+        }
+      })(sermon)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sermons])
 
   // BroadcastChannel
   useEffect(() => {
@@ -517,6 +572,14 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
   projectedAnnIdRef.current          = projectedAnnouncementId
   const projectAnnouncementRef       = useRef(projectAnnouncement)
   projectAnnouncementRef.current     = projectAnnouncement
+  const sermonsRef                   = useRef(sermons)
+  sermonsRef.current                 = sermons
+  const sermonPagesMapRef            = useRef(sermonPagesMap)
+  sermonPagesMapRef.current          = sermonPagesMap
+  const projectedSermonLabelRef      = useRef(projectedSermonLabel)
+  projectedSermonLabelRef.current    = projectedSermonLabel
+  const projectSermonPageRef         = useRef(projectSermonPage)
+  projectSermonPageRef.current       = projectSermonPage
 
   // Overlays "durs" qui suspendent le timer (message libre, verset, image/PDF, décompte).
   // Les annonces NE suspendent PAS le timer : elles participent au cycle.
@@ -537,6 +600,27 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
     if (!autoAdvanceSecs) return
     const id = setInterval(() => {
       if (hardOverlayRef.current) return // message / verset / image / décompte → suspendu
+
+      // Cycle dans les pages de prédication
+      const sermonLabel = projectedSermonLabelRef.current
+      if (sermonLabel) {
+        const sermonsList = sermonsRef.current
+        const pagesMap    = sermonPagesMapRef.current
+        for (const sermon of sermonsList) {
+          const pages = pagesMap[sermon.id] ?? []
+          for (let i = 0; i < pages.length; i++) {
+            if (`${sermon.title} — p.${i + 1}` === sermonLabel) {
+              if (i + 1 < pages.length) {
+                projectSermonPageRef.current(pages[i + 1], `${sermon.title} — p.${i + 2}`)
+              } else if (autoLoopRef.current) {
+                projectSermonPageRef.current(pages[0], `${sermon.title} — p.1`)
+              }
+              return
+            }
+          }
+        }
+        return
+      }
 
       const annId = projectedAnnIdRef.current
       const anns  = announcementsRef.current
@@ -604,13 +688,31 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
 
   // Scroll vers la diapo active
   const activeRef = useRef<HTMLElement | null>(null)
+  // Refs de navigation rapide par section dans la grille
+  const videosSectionRef        = useRef<HTMLDivElement | null>(null)
+  const announcementsSectionRef = useRef<HTMLDivElement | null>(null)
+  const sermonsSectionRef       = useRef<HTMLDivElement | null>(null)
+  const chantsSectionRef        = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [current])
 
-  const isFirst = current.songIdx === 0 && current.slideIdx === 0
-  const isLast  = current.songIdx === allSongs.length - 1 &&
-                  current.slideIdx === (currentSong?.slides.length ?? 1) - 1
+  const isFirst = projectedSermonLabel
+    ? (() => {
+        const firstSermon = sermons[0]
+        if (!firstSermon) return true
+        return projectedSermonLabel === `${firstSermon.title} — p.1`
+      })()
+    : projectedAnnouncementId
+      ? visibleAnnouncements.findIndex(a => a.id === projectedAnnouncementId) === 0
+      : current.songIdx === 0 && current.slideIdx === 0
+
+  const isLast = projectedSermonLabel
+    ? !projectedSermonNextDataUrl
+    : projectedAnnouncementId
+      ? visibleAnnouncements.findIndex(a => a.id === projectedAnnouncementId) === visibleAnnouncements.length - 1
+      : current.songIdx === allSongs.length - 1 &&
+        current.slideIdx === (currentSong?.slides.length ?? 1) - 1
 
   return (
     <div className="fixed inset-0 z-50 bg-gray-950 flex flex-col text-white">
@@ -704,6 +806,42 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
         {/* Panneau gauche */}
         <div className="w-80 shrink-0 border-r border-white/10 overflow-y-auto">
         <div className="flex flex-col gap-3 p-4">
+
+          {/* ── Navigation rapide par section ── */}
+          <div className="flex flex-wrap gap-1.5">
+            {allSongs.length > 0 && (
+              <button
+                onClick={() => chantsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="px-2 py-1 rounded-md bg-teal/20 hover:bg-teal/40 font-sans text-[10px] text-teal transition-colors"
+              >
+                ♪ Chants
+              </button>
+            )}
+            {sermons.length > 0 && (
+              <button
+                onClick={() => sermonsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="px-2 py-1 rounded-md bg-purple-500/20 hover:bg-purple-500/40 font-sans text-[10px] text-purple-300 transition-colors"
+              >
+                📖 Prédication
+              </button>
+            )}
+            {visibleAnnouncements.length > 0 && (
+              <button
+                onClick={() => announcementsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="px-2 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/40 font-sans text-[10px] text-amber-300 transition-colors"
+              >
+                ♦ Annonces
+              </button>
+            )}
+            {videos.length > 0 && (
+              <button
+                onClick={() => videosSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="px-2 py-1 rounded-md bg-blue-500/20 hover:bg-blue-500/40 font-sans text-[10px] text-blue-300 transition-colors"
+              >
+                ▶ Vidéos
+              </button>
+            )}
+          </div>
 
           {showAddSong ? (
             /* ── Ajout d'un chant à la volée ── */
@@ -818,18 +956,106 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
               {/* Diapo courante */}
               <div>
                 <p className="font-sans text-[10px] uppercase tracking-widest text-white/30 mb-2">En cours</p>
-                <SlidePreview slide={currentSlide} lines={currentSlide ? getLines(current.songIdx, current.slideIdx, currentSlide) : []} size="lg" />
+                {projectedSermonDataUrl ? (
+                  <div className="rounded-xl border border-purple-500/40 aspect-video overflow-hidden relative">
+                    <Image src={projectedSermonDataUrl} alt={projectedSermonLabel ?? ''} fill unoptimized className="object-contain bg-white" />
+                  </div>
+                ) : projectedAnnouncementId ? (() => {
+                  const ann = visibleAnnouncements.find(a => a.id === projectedAnnouncementId)
+                  if (!ann) return <SlidePreview slide={null} lines={[]} size="lg" />
+                  const eff = getEffectiveAnn(ann)
+                  return (
+                    <div className="bg-black rounded-xl border border-amber-500/40 aspect-video flex flex-col items-center justify-center px-4 py-5 relative overflow-hidden">
+                      {ann.image_url && <Image src={ann.image_url} alt="" fill sizes="300px" className="object-cover opacity-20" />}
+                      {eff.title && <p className="text-amber-400/70 text-[9px] uppercase tracking-widest mb-2 relative z-10 text-center truncate w-full">{eff.title}</p>}
+                      {eff.body.split('\n').slice(0, 3).map((line, i) => (
+                        <p key={i} className="text-white text-sm leading-snug text-center font-sans font-semibold relative z-10 truncate w-full">{line}</p>
+                      ))}
+                    </div>
+                  )
+                })() : (
+                  <SlidePreview slide={currentSlide} lines={currentSlide ? getLines(current.songIdx, current.slideIdx, currentSlide) : []} size="lg" />
+                )}
               </div>
               {/* Diapo suivante */}
               <div>
                 <p className="font-sans text-[10px] uppercase tracking-widest text-white/30 mb-2">Suivante</p>
-                <SlidePreview slide={nextSlide} lines={nextSlide ? (() => {
-                  // Trouver l'index de nextSlide
-                  const nextIdx = current.slideIdx + 1 < (currentSong?.slides.length ?? 0)
-                    ? { si: current.songIdx, di: current.slideIdx + 1 }
-                    : { si: current.songIdx + 1, di: 0 }
-                  return getLines(nextIdx.si, nextIdx.di, nextSlide)
-                })() : []} size="sm" dim />
+                {projectedSermonDataUrl ? (
+                  projectedSermonNextDataUrl ? (
+                    <div className="rounded-xl border border-purple-500/20 aspect-video overflow-hidden relative opacity-50">
+                      <Image src={projectedSermonNextDataUrl} alt="" fill unoptimized className="object-contain bg-white" />
+                    </div>
+                  ) : (
+                    <SlidePreview slide={null} lines={[]} size="sm" dim />
+                  )
+                ) : (
+                  <SlidePreview slide={nextSlide} lines={nextSlide ? (() => {
+                    const nextIdx = current.slideIdx + 1 < (currentSong?.slides.length ?? 0)
+                      ? { si: current.songIdx, di: current.slideIdx + 1 }
+                      : { si: current.songIdx + 1, di: 0 }
+                    return getLines(nextIdx.si, nextIdx.di, nextSlide)
+                  })() : []} size="sm" dim />
+                )}
+              </div>
+
+              {/* Prev / Next — sous l'aperçu Suivante */}
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    if (projectedSermonLabel) {
+                      for (const sermon of sermons) {
+                        const pages = sermonPagesMap[sermon.id] ?? []
+                        for (let i = 0; i < pages.length; i++) {
+                          if (`${sermon.title} — p.${i + 1}` === projectedSermonLabel && i > 0) {
+                            projectSermonPage(pages[i - 1], `${sermon.title} — p.${i}`)
+                            return
+                          }
+                        }
+                      }
+                    } else if (projectedAnnouncementId) {
+                      const idx = visibleAnnouncements.findIndex(a => a.id === projectedAnnouncementId)
+                      if (idx > 0) projectAnnouncement(visibleAnnouncements[idx - 1])
+                    } else {
+                      if (current.slideIdx > 0) goto(current.songIdx, current.slideIdx - 1)
+                      else if (current.songIdx > 0) {
+                        const prev = songSlides[current.songIdx - 1]
+                        goto(current.songIdx - 1, Math.max(0, prev.slides.length - 1))
+                      }
+                    }
+                  }}
+                  disabled={isFirst}
+                  className="flex-1 py-2.5 bg-white/10 hover:bg-white/20 disabled:opacity-25 rounded-xl font-sans text-sm transition-colors"
+                >
+                  ← Précédente
+                </button>
+                <button
+                  onClick={() => {
+                    if (projectedSermonLabel) {
+                      for (const sermon of sermons) {
+                        const pages = sermonPagesMap[sermon.id] ?? []
+                        for (let i = 0; i < pages.length; i++) {
+                          if (`${sermon.title} — p.${i + 1}` === projectedSermonLabel && i + 1 < pages.length) {
+                            projectSermonPage(pages[i + 1], `${sermon.title} — p.${i + 2}`)
+                            return
+                          }
+                        }
+                      }
+                    } else if (projectedAnnouncementId) {
+                      const idx = visibleAnnouncements.findIndex(a => a.id === projectedAnnouncementId)
+                      if (idx >= 0 && idx < visibleAnnouncements.length - 1) {
+                        projectAnnouncement(visibleAnnouncements[idx + 1])
+                      }
+                    } else {
+                      const nextInSong = currentSong?.slides[current.slideIdx + 1]
+                      if (nextInSong) goto(current.songIdx, current.slideIdx + 1)
+                      else if (current.songIdx < allSongs.length - 1) goto(current.songIdx + 1, 0)
+                    }
+                  }}
+                  disabled={isLast}
+                  className="flex-1 py-2.5 bg-teal hover:bg-teal/80 disabled:opacity-25 rounded-xl font-sans text-sm font-semibold transition-colors"
+                >
+                  Suivante →
+                </button>
               </div>
             </>
           )}
@@ -918,64 +1144,6 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
             )}
           </div>
 
-          {/* Annonces */}
-          {visibleAnnouncements.length > 0 && (
-            <div className="border border-white/10 rounded-xl p-3 space-y-2">
-              <p className="font-sans text-[10px] uppercase tracking-widest text-white/30">Annonces</p>
-              <div className="space-y-1">
-                {visibleAnnouncements.map(ann => {
-                  const isActive = projectedAnnouncementId === ann.id
-                  return (
-                    <button
-                      key={ann.id}
-                      onClick={() => isActive ? clearAnnouncement() : projectAnnouncement(ann)}
-                      className={`w-full text-left px-3 py-2 rounded-lg border transition-all ${
-                        isActive
-                          ? 'border-amber-400/60 bg-amber-500/20 text-white'
-                          : 'border-white/10 hover:border-white/30 bg-white/5 text-white/70 hover:text-white'
-                      }`}
-                    >
-                      {ann.title && (
-                        <p className="text-[9px] uppercase tracking-widest text-white/40 leading-none mb-0.5">{ann.title}</p>
-                      )}
-                      <p className="font-sans text-xs leading-snug truncate">{ann.body}</p>
-                    </button>
-                  )
-                })}
-              </div>
-              {projectedAnnouncementId && (() => {
-                const ann = visibleAnnouncements.find(a => a.id === projectedAnnouncementId)
-                return (
-                  <div className="space-y-1">
-                    {ann?.video_url && (
-                      <button
-                        onClick={() => projectVideo({ id: ann.id + '-video', title: ann.title, url: ann.video_url!, order_index: 0 })}
-                        className="w-full py-1.5 bg-blue-500/80 hover:bg-blue-500 rounded-lg font-sans text-xs font-semibold text-white transition-colors"
-                      >
-                        ▶ Lancer la vidéo
-                      </button>
-                    )}
-                    <button
-                      onClick={clearAnnouncement}
-                      className="w-full py-1.5 bg-amber-500/80 hover:bg-amber-500 rounded-lg font-sans text-xs font-semibold text-white transition-colors"
-                    >
-                      ✕ Effacer l'annonce
-                    </button>
-                  </div>
-                )
-              })()}
-            </div>
-          )}
-
-          {/* Prédication PDF */}
-          {sermons.length > 0 && (
-            <SermonPdfPanel
-              sermons={sermons}
-              onProjectPage={projectSermonPage}
-              projectedLabel={projectedSermonLabel}
-              onClear={clearSermonPage}
-            />
-          )}
 
           {/* Médias */}
           {mediaFiles.length > 0 && (
@@ -1055,34 +1223,6 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
             )}
           </div>
 
-          {/* Prev / Next */}
-          <div className="flex gap-2">
-            <button
-              onClick={() => {
-                if (current.slideIdx > 0) goto(current.songIdx, current.slideIdx - 1)
-                else if (current.songIdx > 0) {
-                  const prev = songSlides[current.songIdx - 1]
-                  goto(current.songIdx - 1, Math.max(0, prev.slides.length - 1))
-                }
-              }}
-              disabled={isFirst}
-              className="flex-1 py-2.5 bg-white/10 hover:bg-white/20 disabled:opacity-25 rounded-xl font-sans text-sm transition-colors"
-            >
-              ← Précédente
-            </button>
-            <button
-              onClick={() => {
-                const nextInSong = currentSong?.slides[current.slideIdx + 1]
-                if (nextInSong) goto(current.songIdx, current.slideIdx + 1)
-                else if (current.songIdx < allSongs.length - 1) goto(current.songIdx + 1, 0)
-              }}
-              disabled={isLast}
-              className="flex-1 py-2.5 bg-teal hover:bg-teal/80 disabled:opacity-25 rounded-xl font-sans text-sm font-semibold transition-colors"
-            >
-              Suivante →
-            </button>
-          </div>
-
           {/* Liste des chants */}
           <div className="border border-white/10 rounded-xl overflow-hidden">
             <p className="font-sans text-[10px] uppercase tracking-widest text-white/30 px-3 py-2 border-b border-white/10">
@@ -1119,60 +1259,163 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
         {/* Grille de toutes les diapos */}
         <div className="flex-1 overflow-y-auto p-4">
 
-          {/* ── Section Vidéos ── */}
-          {videos.length > 0 && (
-            <div className="mb-6">
-              <div className="flex items-center gap-3 mb-3">
-                <span className="font-sans text-xs text-blue-400/50 w-4">▶</span>
-                <p className="font-display text-sm text-blue-400/70 font-light">Vidéos</p>
-                <div className="flex-1 h-px bg-white/10" />
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 pl-7">
-                {videos.map(video => {
-                  const isActive = projectedVideoId === video.id
-                  const thumb    = getYoutubeThumbnail(video.url)
-                  const platform = getPlatformLabel(video.url)
-                  return (
-                    <div
-                      key={video.id}
-                      onClick={() => isActive ? clearVideo() : projectVideo(video)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={e => e.key === 'Enter' && (isActive ? clearVideo() : projectVideo(video))}
-                      className={`group relative rounded-lg border-2 transition-all overflow-hidden aspect-video flex flex-col items-center justify-center cursor-pointer ${
-                        isActive
-                          ? 'border-blue-400 ring-1 ring-blue-400/50'
-                          : 'border-blue-500/30 bg-white/5 hover:bg-white/10 hover:border-blue-400/50'
-                      }`}
-                    >
-                      {thumb ? (
-                        <Image src={thumb} alt="" fill sizes="(max-width:640px) 33vw, 25vw" className="object-cover opacity-60 group-hover:opacity-80 transition-opacity" />
-                      ) : (
-                        <div className="absolute inset-0 bg-blue-900/30" />
-                      )}
-                      <div className="relative z-10 text-center px-1.5">
-                        <span className="text-white text-xl drop-shadow-lg">▶</span>
-                        {video.title && (
-                          <p className="text-white/90 text-[9px] uppercase tracking-wide leading-tight mt-1 truncate w-full drop-shadow">{video.title}</p>
+          {/* ── Section Chants ── */}
+          <div ref={chantsSectionRef}>
+          {songSlides.map((ss, si) => {
+            if (ss.slides.length === 0) return null
+            return (
+              <div key={si} className="mb-6">
+                <div className="flex items-center gap-3 mb-3">
+                  <span className="font-sans text-xs text-white/30 tabular-nums w-4">{si + 1}</span>
+                  <p className="font-display text-sm text-white/60 font-light">{ss.title}</p>
+                  <div className="flex-1 h-px bg-white/10" />
+                  <button
+                    onClick={() => removeSong(allSongs[si].planSongId)}
+                    className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold text-white/40 hover:text-white hover:bg-red-500/60 transition-all leading-none"
+                    title="Supprimer ce chant du plan"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 pl-7">
+                  {ss.slides.map((slide, di) => {
+                    const isActive  = current.songIdx === si && current.slideIdx === di
+                    const key       = slideKey(si, di)
+                    const hasOverride = slideOverrides.has(key)
+                    const lines     = getLines(si, di, slide)
+
+                    return (
+                      <div
+                        key={di}
+                        ref={isActive ? (el => { activeRef.current = el }) : null}
+                        onClick={() => goto(si, di)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={e => e.key === 'Enter' && goto(si, di)}
+                        className={`group relative rounded-lg border-2 transition-all text-left overflow-hidden aspect-video flex flex-col items-center justify-center px-2 py-2 cursor-pointer ${
+                          isActive
+                            ? 'border-teal bg-teal/10 ring-1 ring-teal/50'
+                            : `${slide.isBlank ? 'border-white/10 hover:border-white/30' : sectionBorder(slide.section)} bg-white/5 hover:bg-white/10`
+                        }`}
+                      >
+                        {slide.isBlank ? (
+                          <span className="text-white/20 text-base">⬛</span>
+                        ) : (
+                          <>
+                            {slide.section && (
+                              <p className="text-white/30 text-[9px] uppercase tracking-wider leading-none mb-1 text-center truncate w-full">
+                                {slide.section}
+                              </p>
+                            )}
+                            {lines.map((line, li) => (
+                              <p key={li} className={`text-[11px] leading-tight text-center truncate w-full ${hasOverride ? 'text-amber-300' : 'text-white'}`}>
+                                {line}
+                              </p>
+                            ))}
+                          </>
                         )}
-                        {platform && (
-                          <p className="text-white/40 text-[8px] font-sans mt-0.5">{platform}</p>
+
+                        {/* Indicateur diapo active */}
+                        {isActive && (
+                          <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-teal" />
+                        )}
+
+                        {/* Indicateur override */}
+                        {hasOverride && (
+                          <span className="absolute bottom-1 right-1 text-[8px] text-amber-400" title="Modifié">✏️</span>
+                        )}
+
+                        {/* Bouton édition (hover) — visible uniquement sur les diapos non-blank */}
+                        {!slide.isBlank && (
+                          <button
+                            onClick={e => { e.stopPropagation(); openEdit(si, di, slide) }}
+                            className="absolute top-1 left-1 opacity-0 group-hover:opacity-100 bg-black/70 hover:bg-teal/80 rounded p-0.5 transition-all text-[10px] leading-none"
+                            title="Modifier les paroles"
+                          >
+                            ✏️
+                          </button>
                         )}
                       </div>
-                      {isActive && (
-                        <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-blue-400" />
-                      )}
-                    </div>
-                  )
-                })}
+                    )
+                  })}
+                </div>
               </div>
-              {projectedVideoId && (
+            )
+          })}
+          </div>{/* fin chantsSectionRef */}
+
+          {/* ── Section Prédication ── */}
+          {sermons.length > 0 && (
+            <div ref={sermonsSectionRef} className="mb-6">
+              <div className="flex items-center gap-3 mb-3">
+                <span className="font-sans text-xs text-purple-400/50 w-4">📖</span>
+                <p className="font-display text-sm text-purple-400/70 font-light">Prédication</p>
+                <div className="flex-1 h-px bg-white/10" />
+              </div>
+              {sermons.map(sermon => {
+                const pages = sermonPagesMap[sermon.id] ?? []
+                return (
+                  <div key={sermon.id} className="mb-4">
+                    {sermons.length > 1 && (
+                      <p className="pl-7 font-sans text-xs text-white/40 mb-2 truncate">{sermon.title}</p>
+                    )}
+                    {pages.length === 0 ? (
+                      <div className="pl-7 flex items-center gap-2 py-2">
+                        {sermonErrorMap[sermon.id] ? (
+                          <span className="text-red-400 text-xs font-sans">⚠ {sermonErrorMap[sermon.id]}</span>
+                        ) : (
+                          <>
+                            <svg className="animate-spin w-3.5 h-3.5 text-white/30" fill="none" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
+                            </svg>
+                            <span className="text-white/30 text-xs font-sans">Chargement du PDF…</span>
+                          </>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 pl-7">
+                        {pages.map((dataUrl, i) => {
+                          const label = `${sermon.title} — p.${i + 1}`
+                          const isActive = projectedSermonLabel === label
+                          return (
+                            <div
+                              key={i}
+                              onClick={() => isActive ? clearSermonPage() : projectSermonPage(dataUrl, label)}
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={e => e.key === 'Enter' && (isActive ? clearSermonPage() : projectSermonPage(dataUrl, label))}
+                              className={`relative rounded-lg border-2 transition-all overflow-hidden aspect-video cursor-pointer ${
+                                isActive
+                                  ? 'border-purple-400 ring-1 ring-purple-400/50'
+                                  : 'border-purple-500/30 bg-white/5 hover:bg-white/10 hover:border-purple-400/50'
+                              }`}
+                            >
+                              <Image src={dataUrl} alt={`Page ${i + 1}`} fill unoptimized className="object-contain bg-white" />
+                              <span className="absolute bottom-0.5 right-1 text-[9px] text-white/70 font-sans bg-black/60 rounded px-1 z-10">
+                                {i + 1}
+                              </span>
+                              {isActive && (
+                                <div className="absolute inset-0 bg-purple-500/30 flex items-center justify-center z-10">
+                                  <span className="text-white text-lg">✓</span>
+                                </div>
+                              )}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+              {projectedSermonLabel && (
                 <div className="mt-2 pl-7">
                   <button
-                    onClick={clearVideo}
-                    className="px-3 py-1.5 bg-blue-500/80 hover:bg-blue-500 rounded-lg font-sans text-xs font-semibold text-white transition-colors"
+                    onClick={clearSermonPage}
+                    className="px-3 py-1.5 bg-purple-500/80 hover:bg-purple-500 rounded-lg font-sans text-xs font-semibold text-white transition-colors"
                   >
-                    ✕ Arrêter la vidéo
+                    ✕ Effacer la prédication
                   </button>
                 </div>
               )}
@@ -1181,7 +1424,7 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
 
           {/* ── Section Annonces ── */}
           {visibleAnnouncements.length > 0 && (
-            <div className="mb-6">
+            <div ref={announcementsSectionRef} className="mb-6">
               <div className="flex items-center gap-3 mb-3">
                 <span className="font-sans text-xs text-amber-400/50 w-4">♦</span>
                 <p className="font-display text-sm text-amber-400/70 font-light">Annonces</p>
@@ -1267,89 +1510,65 @@ export function ProjectionView({ planId, songs, announcements, sermons, videos, 
             </div>
           )}
 
-          {/* ── Section Chants ── */}
-          {songSlides.map((ss, si) => {
-            if (ss.slides.length === 0) return null
-            return (
-              <div key={si} className="mb-6">
-                <div className="flex items-center gap-3 mb-3">
-                  <span className="font-sans text-xs text-white/30 tabular-nums w-4">{si + 1}</span>
-                  <p className="font-display text-sm text-white/60 font-light">{ss.title}</p>
-                  <div className="flex-1 h-px bg-white/10" />
-                  <button
-                    onClick={() => removeSong(allSongs[si].planSongId)}
-                    className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold text-white/40 hover:text-white hover:bg-red-500/60 transition-all leading-none"
-                    title="Supprimer ce chant du plan"
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 pl-7">
-                  {ss.slides.map((slide, di) => {
-                    const isActive  = current.songIdx === si && current.slideIdx === di
-                    const key       = slideKey(si, di)
-                    const hasOverride = slideOverrides.has(key)
-                    const lines     = getLines(si, di, slide)
-
-                    return (
-                      <div
-                        key={di}
-                        ref={isActive ? (el => { activeRef.current = el }) : null}
-                        onClick={() => goto(si, di)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={e => e.key === 'Enter' && goto(si, di)}
-                        className={`group relative rounded-lg border-2 transition-all text-left overflow-hidden aspect-video flex flex-col items-center justify-center px-2 py-2 cursor-pointer ${
-                          isActive
-                            ? 'border-teal bg-teal/10 ring-1 ring-teal/50'
-                            : `${slide.isBlank ? 'border-white/10 hover:border-white/30' : sectionBorder(slide.section)} bg-white/5 hover:bg-white/10`
-                        }`}
-                      >
-                        {slide.isBlank ? (
-                          <span className="text-white/20 text-base">⬛</span>
-                        ) : (
-                          <>
-                            {slide.section && (
-                              <p className="text-white/30 text-[9px] uppercase tracking-wider leading-none mb-1 text-center truncate w-full">
-                                {slide.section}
-                              </p>
-                            )}
-                            {lines.map((line, li) => (
-                              <p key={li} className={`text-[11px] leading-tight text-center truncate w-full ${hasOverride ? 'text-amber-300' : 'text-white'}`}>
-                                {line}
-                              </p>
-                            ))}
-                          </>
+          {/* ── Section Vidéos ── */}
+          {videos.length > 0 && (
+            <div ref={videosSectionRef} className="mb-6">
+              <div className="flex items-center gap-3 mb-3">
+                <span className="font-sans text-xs text-blue-400/50 w-4">▶</span>
+                <p className="font-display text-sm text-blue-400/70 font-light">Vidéos</p>
+                <div className="flex-1 h-px bg-white/10" />
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 pl-7">
+                {videos.map(video => {
+                  const isActive = projectedVideoId === video.id
+                  const thumb    = getYoutubeThumbnail(video.url)
+                  const platform = getPlatformLabel(video.url)
+                  return (
+                    <div
+                      key={video.id}
+                      onClick={() => isActive ? clearVideo() : projectVideo(video)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={e => e.key === 'Enter' && (isActive ? clearVideo() : projectVideo(video))}
+                      className={`group relative rounded-lg border-2 transition-all overflow-hidden aspect-video flex flex-col items-center justify-center cursor-pointer ${
+                        isActive
+                          ? 'border-blue-400 ring-1 ring-blue-400/50'
+                          : 'border-blue-500/30 bg-white/5 hover:bg-white/10 hover:border-blue-400/50'
+                      }`}
+                    >
+                      {thumb ? (
+                        <Image src={thumb} alt="" fill sizes="(max-width:640px) 33vw, 25vw" className="object-cover opacity-60 group-hover:opacity-80 transition-opacity" />
+                      ) : (
+                        <div className="absolute inset-0 bg-blue-900/30" />
+                      )}
+                      <div className="relative z-10 text-center px-1.5">
+                        <span className="text-white text-xl drop-shadow-lg">▶</span>
+                        {video.title && (
+                          <p className="text-white/90 text-[9px] uppercase tracking-wide leading-tight mt-1 truncate w-full drop-shadow">{video.title}</p>
                         )}
-
-                        {/* Indicateur diapo active */}
-                        {isActive && (
-                          <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-teal" />
-                        )}
-
-                        {/* Indicateur override */}
-                        {hasOverride && (
-                          <span className="absolute bottom-1 right-1 text-[8px] text-amber-400" title="Modifié">✏️</span>
-                        )}
-
-                        {/* Bouton édition (hover) — visible uniquement sur les diapos non-blank */}
-                        {!slide.isBlank && (
-                          <button
-                            onClick={e => { e.stopPropagation(); openEdit(si, di, slide) }}
-                            className="absolute top-1 left-1 opacity-0 group-hover:opacity-100 bg-black/70 hover:bg-teal/80 rounded p-0.5 transition-all text-[10px] leading-none"
-                            title="Modifier les paroles"
-                          >
-                            ✏️
-                          </button>
+                        {platform && (
+                          <p className="text-white/40 text-[8px] font-sans mt-0.5">{platform}</p>
                         )}
                       </div>
-                    )
-                  })}
-                </div>
+                      {isActive && (
+                        <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-blue-400" />
+                      )}
+                    </div>
+                  )
+                })}
               </div>
-            )
-          })}
+              {projectedVideoId && (
+                <div className="mt-2 pl-7">
+                  <button
+                    onClick={clearVideo}
+                    className="px-3 py-1.5 bg-blue-500/80 hover:bg-blue-500 rounded-lg font-sans text-xs font-semibold text-white transition-colors"
+                  >
+                    ✕ Arrêter la vidéo
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

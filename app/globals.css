@@ -25,4 +25,11 @@ a, button, [role="button"], select, label[for] {
   cursor: pointer;
 }
 
+/* ── Setlist : masquer la bottom nav mobile au scroll vers le bas ──────────── */
+body.setlist-scrolled .mobile-nav-bar {
+  transform: translateY(calc(100% + 20px));
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* ── FullCalendar styles → app/benevoles/admin/plans/fullcalendar.css ─────── */

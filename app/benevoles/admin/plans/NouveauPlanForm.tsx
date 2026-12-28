@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { createPlanUnified } from './actions'
+import { dayOfLocal, duplicateMessage, findDuplicateDays, type PlanSlot } from '@/lib/planDuplicates'
 
 type Team = { id: string; name: string }
 
@@ -49,7 +50,9 @@ function formatDateLabel(dt: string) {
   )
 }
 
-export function NouveauPlanForm({ teams, error }: { teams: Team[]; error?: string }) {
+type Props = { teams: Team[]; existing?: PlanSlot[]; error?: string }
+
+export function NouveauPlanForm({ teams, existing = [], error }: Props) {
   const [planType,   setPlanType]   = useState<PlanType>('sunday_service')
   const [title,      setTitle]      = useState<string>(TYPES.sunday_service.defaultTitle)
   const [dateMode,   setDateMode]   = useState<'single' | 'multi'>('single')
@@ -58,9 +61,12 @@ export function NouveauPlanForm({ teams, error }: { teams: Team[]; error?: strin
   const [newDate,    setNewDate]    = useState('')
   const [recurStart, setRecurStart] = useState(defaultDate('sunday_service'))
   const [recurCount, setRecurCount] = useState(4)
+  const [serverError, setServerError] = useState<string | null>(null)
+  const [isPending, startTransition] = useTransition()
 
   function handleTypeChange(t: PlanType) {
     setPlanType(t)
+    setServerError(null)
     setTitle(TYPES[t].defaultTitle)
     setSingleDate(defaultDate(t))
     setRecurStart(defaultDate(t))
@@ -97,7 +103,22 @@ export function NouveauPlanForm({ teams, error }: { teams: Team[]; error?: strin
 
   const accentColor = TYPE_COLORS[planType]
   const isMulti = dateMode === 'multi'
-  const canSubmit = isMulti ? dates.length > 0 : !!singleDate
+  const selectedDays = (isMulti ? dates : [singleDate].filter(Boolean)).map(dayOfLocal)
+  const duplicate = duplicateMessage(selectedDays, planType, existing)
+  const { taken, repeated } = findDuplicateDays(selectedDays, planType, existing)
+  const canSubmit = (isMulti ? dates.length > 0 : !!singleDate) && !duplicate && !isPending
+
+  // `onSubmit` plutôt que `action` : React 19 réinitialise le formulaire après une `action`, ce qui
+  // décocherait les équipes et viderait les notes quand le serveur refuse un doublon.
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const formData = new FormData(e.currentTarget)
+    setServerError(null)
+    startTransition(async () => {
+      const result = await createPlanUnified(formData)
+      if (result?.error) setServerError(result.error)
+    })
+  }
 
   return (
     <div className="min-h-screen bg-sand">
@@ -133,7 +154,7 @@ export function NouveauPlanForm({ teams, error }: { teams: Team[]; error?: strin
         </div>
 
         {/* Un seul form avec action unifiée + champ date_mode */}
-        <form action={createPlanUnified} className="space-y-4">
+        <form onSubmit={handleSubmit} onChange={() => setServerError(null)} className="space-y-4">
           <input type="hidden" name="plan_type"  value={planType} />
           {/* date_mode est lu par createPlanUnified pour savoir quelle branche prendre */}
           <input type="hidden" name="date_mode"  value={isMulti ? 'multi' : 'single'} />
@@ -261,6 +282,11 @@ export function NouveauPlanForm({ teams, error }: { teams: Team[]; error?: strin
                           className={`flex items-center gap-3 px-4 py-2.5 ${i < dates.length - 1 ? 'border-b border-dark/6' : ''}`}
                         >
                           <span className="flex-1 font-sans text-sm text-dark">{formatDateLabel(d)}</span>
+                          {(taken.includes(dayOfLocal(d)) || repeated.includes(dayOfLocal(d))) && (
+                            <span className="shrink-0 rounded-full bg-red-50 px-2 py-0.5 font-sans text-[10px] font-medium text-red-600">
+                              {taken.includes(dayOfLocal(d)) ? 'Déjà présente' : 'En double'}
+                            </span>
+                          )}
                           <button
                             type="button"
                             onClick={() => removeDate(d)}
@@ -323,8 +349,10 @@ export function NouveauPlanForm({ teams, error }: { teams: Team[]; error?: strin
             </div>
           )}
 
-          {error && (
-            <p className="font-sans text-sm text-red-500 text-center">{error}</p>
+          {(duplicate || serverError || error) && (
+            <p role="alert" className="rounded-2xl bg-red-50 px-5 py-3 font-sans text-sm text-red-600 text-center">
+              {duplicate || serverError || error}
+            </p>
           )}
 
           <button
@@ -333,7 +361,9 @@ export function NouveauPlanForm({ teams, error }: { teams: Team[]; error?: strin
             className="w-full py-3.5 rounded-2xl font-sans text-sm font-semibold text-white transition-opacity disabled:opacity-40"
             style={{ backgroundColor: accentColor }}
           >
-            {isMulti
+            {isPending
+              ? 'Création…'
+              : isMulti
               ? dates.length === 0
                 ? 'Ajoutez des dates pour continuer'
                 : `Créer ${dates.length} service${dates.length > 1 ? 's' : ''}`

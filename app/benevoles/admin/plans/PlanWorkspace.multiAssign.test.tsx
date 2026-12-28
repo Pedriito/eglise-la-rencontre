@@ -185,3 +185,62 @@ describe('desktop — plusieurs choristes sur un même service', () => {
     expect(assignButtonOf('Bob Test')).toBeInTheDocument()
   })
 })
+
+// ── Équipe Production : plusieurs cadreurs en même temps ────────────────────────────────────────
+const POS_CADREUR = { id: 'pos-cadreur', name: 'Cadreur', allow_multiple: true }
+
+function productionDetail(assigned: ReturnType<typeof profile>[], pool: ReturnType<typeof profile>[] = [BEA, BOB, CHLOE]) {
+  const base = detail([]) as unknown as { teams: Record<string, unknown>[] }
+  return {
+    ...base,
+    teams: [{
+      ...base.teams[0], id: 'team-prod', name: 'Production',
+      positions: [POS_CADREUR],
+      assignments: assigned.map(u => ({
+        ...assignmentOf(u, POS_CADREUR), team_id: 'team-prod',
+        positions: { id: POS_CADREUR.id, name: POS_CADREUR.name, team_id: 'team-prod' },
+      })),
+      candidateProfiles: pool,
+      candidatesByPosition: { [POS_CADREUR.id]: pool.filter(p => !assigned.some(a => a.id === p.id)) },
+    }],
+  } as never
+}
+
+describe('desktop — plusieurs cadreurs dans l’équipe Production', () => {
+  it('poste Cadreur vide : créneau « à pourvoir » ; après un cadreur, un créneau d’ajout reste proposé', () => {
+    const view = render(<PlanWorkspace {...props} detail={productionDetail([])} />)
+    const slot = screen.getByText('Cadreur', { selector: 'p' }).closest('button') as HTMLElement
+    expect(within(slot).getByText('Poste à pourvoir')).toBeInTheDocument()
+    expect(screen.queryByText('Ajouter quelqu’un d’autre')).toBeNull()
+
+    view.rerender(<PlanWorkspace {...props} detail={productionDetail([BEA])} />)
+    expect(screen.getByText('Ajouter quelqu’un d’autre')).toBeInTheDocument()
+  })
+
+  it('enchaîne 3 cadreurs : panneau ouvert, jamais la même personne reproposée, 3 appels distincts', async () => {
+    const view = render(<PlanWorkspace {...props} detail={productionDetail([])} />)
+
+    fireEvent.click(screen.getByText('Cadreur', { selector: 'p' }))
+    expect(screen.getByText(/Disponibles · 3/)).toBeInTheDocument()
+    fireEvent.click(assignButtonOf('Béa Test'))
+    await waitFor(() => expect(addAssignmentAsyncMock).toHaveBeenCalledTimes(1))
+    expect(addAssignmentAsyncMock).toHaveBeenLastCalledWith({ planId: 'plan-1', teamId: 'team-prod', userId: 'bea', positionId: 'pos-cadreur' })
+
+    view.rerender(<PlanWorkspace {...props} detail={productionDetail([BEA])} />)
+    expect(screen.getByText(/Disponibles · 2/)).toBeInTheDocument()
+    expect(within(screen.getByText(/Disponibles · 2/).parentElement as HTMLElement).queryByText('Béa Test')).toBeNull()
+    fireEvent.click(assignButtonOf('Bob Test'))
+    await waitFor(() => expect(addAssignmentAsyncMock).toHaveBeenCalledTimes(2))
+    expect(addAssignmentAsyncMock).toHaveBeenLastCalledWith({ planId: 'plan-1', teamId: 'team-prod', userId: 'bob', positionId: 'pos-cadreur' })
+
+    view.rerender(<PlanWorkspace {...props} detail={productionDetail([BEA, BOB])} />)
+    expect(screen.getByText(/Disponibles · 1/)).toBeInTheDocument()
+    fireEvent.click(assignButtonOf('Chloé Test'))
+    await waitFor(() => expect(addAssignmentAsyncMock).toHaveBeenCalledTimes(3))
+    expect(addAssignmentAsyncMock).toHaveBeenLastCalledWith({ planId: 'plan-1', teamId: 'team-prod', userId: 'chloe', positionId: 'pos-cadreur' })
+
+    view.rerender(<PlanWorkspace {...props} detail={productionDetail([BEA, BOB, CHLOE])} />)
+    expect(screen.getAllByText('Cadreur', { selector: 'p' }).length).toBeGreaterThanOrEqual(3)
+    expect(screen.getByText('Ajouter quelqu’un d’autre')).toBeInTheDocument()
+  })
+})
