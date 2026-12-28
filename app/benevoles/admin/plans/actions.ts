@@ -843,6 +843,26 @@ export async function movePlanSong(formData: FormData) {
   revalidatePath(`/benevoles/admin/plans/${planId}`)
 }
 
+/** Change la tonalité sélectionnée pour un chant dans un plan (sans toucher à l'arrangement). */
+export async function updatePlanSongKey(
+  planSongId: string,
+  key: string | null,
+  planId?: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const { admin } = await requireAdmin()
+  const { error } = await admin
+    .from('plan_songs')
+    .update({ key_selected: key })
+    .eq('id', planSongId)
+  if (error) return { ok: false, error: error.message }
+  if (planId) {
+    const { revalidatePath } = await import('next/cache')
+    revalidatePath(`/benevoles/admin/plans/${planId}`)
+    revalidatePath(`/benevoles/admin/plans/${planId}/setlist`)
+  }
+  return { ok: true }
+}
+
 /** Change l'arrangement sélectionné pour un chant dans un plan. */
 export async function updatePlanSongArrangement(
   planSongId: string,

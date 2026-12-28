@@ -30,11 +30,8 @@ export function SermonPdfPanel({ sermons, onProjectPage, projectedLabel, onClear
 
     async function render() {
       try {
-        // Chargement dynamique de pdfjs-dist pour éviter les problèmes SSR
         const pdfjsLib = await import('pdfjs-dist')
-        // Worker via CDN pour éviter les problèmes de bundling Next.js
-        pdfjsLib.GlobalWorkerOptions.workerSrc =
-          `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
 
         const task = pdfjsLib.getDocument({ url: activeSermon.url, withCredentials: false })
         const pdf  = await task.promise
@@ -50,7 +47,7 @@ export function SermonPdfPanel({ sermons, onProjectPage, projectedLabel, onClear
           canvas.width   = viewport.width
           canvas.height  = viewport.height
           const ctx = canvas.getContext('2d')!
-          await page.render({ canvasContext: ctx, viewport, canvas }).promise
+          await page.render({ canvasContext: ctx, viewport }).promise
           urls.push(canvas.toDataURL('image/jpeg', 0.85))
           setPages([...urls]) // Mise à jour progressive
         }

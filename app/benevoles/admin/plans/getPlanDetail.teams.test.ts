@@ -581,4 +581,57 @@ describe('postes ouverts à plusieurs bénévoles (allow_multiple)', () => {
     const louange = result.teams.find(t => t.id === 'team-louange')!
     expect(louange.candidatesByPosition['pos-choriste'].map(p => p.id)).toEqual(['user-bob', 'user-clara'])
   })
+  // -------------------------------------------------------------------------
+  // Équipe Production : plusieurs cadreurs (caméras) sur un même service (migration 023).
+  // -------------------------------------------------------------------------
+  describe('équipe Production : poste Cadreur', () => {
+    const cadreur = (extra: Record<string, unknown> = {}) => ({ id: 'pos-cadreur', name: 'Cadreur', archived: false, ...extra })
+    const prodWith = (positions: Rows) => ({ ...TEAM_PROD, positions })
+    const prodPositions = (result: Awaited<ReturnType<typeof runPlanDetail>>['result']) =>
+      Object.fromEntries(result.teams.find(t => t.id === 'team-prod')!.positions.map(p => [p.name, p.allow_multiple]))
+
+    it('Cadreur est ouvert à plusieurs bénévoles quand la base le dit', async () => {
+      const { result } = await runPlanDetail({ teams: [prodWith([cadreur({ allow_multiple: true })])] })
+      expect(prodPositions(result)).toEqual({ Cadreur: true })
+    })
+
+    it('colonne absente en base (prod) : Cadreur reste multi-bénévoles grâce au repli par nom', async () => {
+      const { result } = await runPlanDetail({
+        teamsResponses: [missingColumn as never, ok([prodWith([cadreur(), { id: 'pos-regie', name: 'Régie', archived: false }])])],
+      })
+      expect(prodPositions(result)).toEqual({ Cadreur: true, Régie: false })
+    })
+
+    it('plusieurs cadreurs déjà affectés : chacun reste affiché et reste exclu des candidats, les autres qualifiés restent proposés', async () => {
+      const cadreurAssignment = (id: string, userId: string, first: string) => assignment({
+        id, user_id: userId, position_id: 'pos-cadreur', team_id: 'team-prod',
+        profiles: { first_name: first, last_name: 'X' },
+        positions: { id: 'pos-cadreur', name: 'Cadreur', team_id: 'team-prod' },
+      })
+      const { result } = await runPlanDetail({
+        userId: 'user-alice',
+        isAdmin: true,
+        teams: [prodWith([cadreur({ allow_multiple: true })])],
+        teamMembers: [
+          { user_id: 'user-alice', team_id: 'team-prod' },
+          { user_id: 'user-bob', team_id: 'team-prod' },
+          { user_id: 'user-clara', team_id: 'team-prod' },
+        ],
+        memberPositions: [
+          { user_id: 'user-alice', position_id: 'pos-cadreur' },
+          { user_id: 'user-bob', position_id: 'pos-cadreur' },
+          { user_id: 'user-clara', position_id: 'pos-cadreur' },
+        ],
+        assignments: [
+          cadreurAssignment('a-alice', 'user-alice', 'Alice'),
+          cadreurAssignment('a-bob', 'user-bob', 'Bob'),
+        ],
+      } as never)
+
+      const prod = result.teams.find(t => t.id === 'team-prod')!
+      expect(prod.assignments.filter(a => a.position_id === 'pos-cadreur').map(a => a.user_id).sort())
+        .toEqual(['user-alice', 'user-bob'])
+      expect(prod.candidatesByPosition['pos-cadreur'].map(p => p.id)).toEqual(['user-clara'])
+    })
+  })
 })
