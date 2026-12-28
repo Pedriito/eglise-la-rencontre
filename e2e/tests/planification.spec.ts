@@ -86,12 +86,14 @@ test.describe('A. Date déjà présente', () => {
     expect(await allPlans()).toHaveLength(2)
   })
 
-  test('A.5 « Planifier une autre date » : refus affiché sur place, puis réussite', async ({ refs, as }) => {
+  test('A.5 « Planifier une autre date » : refus affiché sur place, puis réussite', async ({ refs, as }, ti) => {
     const source = await createPlan({ title: 'Culte source', paris: `${inDays(23)}T10:00` })
     await createPlan({ title: 'Culte déjà là', paris: `${inDays(30)}T10:00` })
     const admin = await as('admin')
     await admin.goto(`/benevoles/admin/plans/${source.id}`)
     await admin.waitForLoadState('networkidle')
+    // Sur ordinateur, l'action est rangée dans le menu « ⋯ » de la tuile.
+    if (isDesktop(ti)) await admin.getByRole('button', { name: 'Autres actions' }).filter({ visible: true }).first().click()
     await admin.getByRole('button', { name: '+ Planifier une autre date' }).filter({ visible: true }).first().click()
     const field = admin.locator('input[name="service_date"]').filter({ visible: true }).first()
     const create = admin.getByRole('button', { name: 'Créer →' }).filter({ visible: true }).first()
@@ -139,8 +141,8 @@ test.describe('A. Date déjà présente', () => {
   })
 })
 
-test.describe('B. Crayon « Équipes »', () => {
-  test('B.1 service créé avec une équipe précise → le crayon propose toutes les équipes et l’ajout fonctionne', async ({ refs, as }) => {
+test.describe('B. Tuile du service', () => {
+  test('B.1 service créé avec une équipe précise → « Ajouter une équipe » les propose toutes et l’ajout fonctionne', async ({ refs, as }) => {
     const admin = await as('admin')
     await openNewService(admin)
     await dateField(admin).fill(`${inDays(30)}T10:00`)
@@ -150,7 +152,7 @@ test.describe('B. Crayon « Équipes »', () => {
     expect((await allPlans())[0].team_ids).toEqual([refs.accueil])
 
     await admin.waitForLoadState('networkidle')
-    await admin.getByRole('button', { name: /Équipes :/ }).filter({ visible: true }).first().click()
+    await admin.getByRole('button', { name: '+ Ajouter une équipe' }).filter({ visible: true }).first().click()
     // Louange est marquée « réunion de prière » : c'est elle qui disparaissait.
     const louange = admin.getByRole('checkbox', { name: 'Louange' }).filter({ visible: true }).first()
     await expect(louange).toBeVisible()
@@ -160,8 +162,47 @@ test.describe('B. Crayon « Équipes »', () => {
     await louange.check()
     await admin.getByRole('button', { name: 'Enregistrer' }).filter({ visible: true }).first().click()
     await expect.poll(async () => [...((await allPlans())[0].team_ids ?? [])].sort()).toEqual([refs.accueil, refs.louange].sort())
-    await expect(admin.getByRole('button', { name: /Équipes :\s*2 équipes/ }).filter({ visible: true }).first()).toBeVisible()
+    // La tuile liste désormais les deux équipes, chacune avec son avancement.
+    for (const team of ['Accueil', 'Louange']) {
+      await expect(admin.getByRole('listitem').filter({ hasText: team }).filter({ visible: true }).first()).toBeVisible()
+    }
     await expect(admin.getByRole('button', { name: /^\s*Louange/ }).filter({ visible: true }).first()).toBeVisible()
+  })
+
+  test('B.2 [desktop] « Supprimer le service » demande confirmation', async ({ refs: _refs, as }, ti) => {
+    test.skip(!isDesktop(ti), 'la suppression n’est proposée que sur ordinateur')
+    const plan = await createPlan({ title: 'Culte à supprimer', paris: `${inDays(23)}T10:00` })
+    const admin = await as('admin')
+    await admin.goto(`/benevoles/admin/plans/${plan.id}`)
+    await admin.waitForLoadState('networkidle')
+    await admin.getByRole('button', { name: 'Autres actions' }).filter({ visible: true }).first().click()
+    const remove = admin.getByRole('button', { name: 'Supprimer le service' }).filter({ visible: true }).first()
+
+    admin.once('dialog', dialog => dialog.dismiss())
+    await remove.click()
+    await admin.waitForTimeout(1000)
+    expect(await allPlans()).toHaveLength(1)
+
+    admin.once('dialog', dialog => dialog.accept())
+    await remove.click()
+    await expect.poll(async () => (await allPlans()).length).toBe(0)
+  })
+})
+
+test.describe('B bis. Total des postes', () => {
+  test('B.3 un poste retiré du service ne compte plus dans le total', async ({ refs, as }) => {
+    const plan = await createPlan({ title: 'Culte allégé', paris: `${inDays(23)}T10:00`, teamIds: [refs.louange] })
+    const admin = await as('admin')
+    const total = async () => {
+      await admin.goto(`/benevoles/admin/plans/${plan.id}`)
+      await admin.waitForLoadState('networkidle')
+      const title = admin.getByText(/Équipes · \d+ postes? sur \d+/).filter({ visible: true }).first()
+      return Number((await title.innerText()).match(/sur (\d+)/)![1])
+    }
+
+    const before = await total()
+    must(await db.from('plans').update({ excluded_position_ids: [refs.pos.Piano] }).eq('id', plan.id), 'retrait du poste')
+    expect(await total()).toBe(before - 1)
   })
 })
 
