@@ -12,6 +12,7 @@ import { LinkPendingSpinner } from '@/app/benevoles/_components/LinkPendingSpinn
 import { PlanWorkspaceData } from './PlanWorkspaceData'
 import { WorkspaceSkeleton } from './WorkspaceSkeleton'
 import { MyAssignmentQuickActions } from './RespondAssignmentButtons'
+import { ActivityBell } from '@/app/benevoles/_components/activity/ActivityBell'
 import { AutoFillButton } from './AutoFillButton'
 import { listAutoFillTeams } from './autofill/scope'
 
@@ -55,6 +56,8 @@ export default async function PlansPage({
   // Équipes proposées à l'auto-remplissage : toutes pour un admin, celles dont on est responsable
   // pour un éditeur (le serveur re-vérifie à chaque génération/validation).
   const autoFillTeams = canManage ? await listAutoFillTeams(admin, user.id, me?.permission ?? '') : []
+
+  const showActivity = isAdmin || autoFillTeams.length > 0
 
   // past dépend de canManage et view → séquentiel mais sur une seule requête
   const { data: past } = await (canManage
@@ -277,7 +280,8 @@ export default async function PlansPage({
             <h1 className="font-display text-2xl text-dark font-light">Planification</h1>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <PlanningViewToggle current={view} showTeam={canManage} className="hidden md:flex" />
+            <PlanningViewToggle current={view} showTeam={canManage} className="hidden xl:flex" />
+            {showActivity && <ActivityBell media="(min-width: 1280px)" className="hidden xl:block" />}
             {canManage && <AutoFillButton ledTeamsOnly={!isAdmin} teams={autoFillTeams} />}
             {canManage && (
               <Link
@@ -289,7 +293,10 @@ export default async function PlansPage({
             )}
           </div>
         </div>
-        <PlanningViewToggle current={view} showTeam={canManage} className="md:hidden flex mt-3 w-fit" />
+        <div className="flex xl:hidden items-center justify-between gap-2 mt-3">
+          <PlanningViewToggle current={view} showTeam={canManage} className="flex w-fit" />
+          {showActivity && <ActivityBell media="(max-width: 1279px)" />}
+        </div>
       </header>
 
       <main className="px-4 md:px-6 py-6 md:py-8">
