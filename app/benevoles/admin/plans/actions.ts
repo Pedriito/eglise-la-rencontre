@@ -8,6 +8,7 @@ import { sendPlanAssignmentEmail, sendCancellationNotificationEmail, sendExterna
 import { sendPushToUser, sendPushToUsers } from '@/lib/pushNotifications'
 import { parisLocalToUtcIso } from '@/lib/timezone'
 import { parisDay, refusalIfUnavailable, findBlockedEntries, describeBlocked } from '@/lib/availability'
+import { checkPlanDuplicates, dayOfLocal, planTypeOf } from '@/lib/planDuplicates'
 
 const INVITE_EXT_ID = '00000000-0000-0000-0000-000000000001'
 
@@ -83,6 +84,9 @@ export async function createPlan(formData: FormData) {
   // Compatibilité : si aucun team_ids[], on lit le champ legacy team_id
   const legacyTeamId = formData.get('team_id') as string || null
   const resolvedTeamIds = teamIds.length > 0 ? teamIds : (legacyTeamId ? [legacyTeamId] : null)
+
+  const duplicate = await checkPlanDuplicates(admin, { days: [dayOfLocal(serviceDate)], planType })
+  if (duplicate) return { error: duplicate }
 
   const { data, error } = await admin
     .from('plans')
@@ -173,6 +177,9 @@ export async function createPlans(formData: FormData) {
 
   if (!dates.length) redirect('/benevoles/admin/plans/nouveau?error=no_dates')
 
+  const duplicate = await checkPlanDuplicates(admin, { days: dates.map(dayOfLocal), planType })
+  if (duplicate) return { error: duplicate }
+
   const { error } = await admin
     .from('plans')
     .insert(dates.map(d => ({
@@ -203,6 +210,9 @@ export async function duplicatePlanToDate(formData: FormData) {
     .single()
 
   if (srcError || !source) redirect('/benevoles/admin/plans?error=not_found')
+
+  const duplicate = await checkPlanDuplicates(admin, { days: [dayOfLocal(serviceDate)], planType: planTypeOf(source.plan_type) })
+  if (duplicate) return { error: duplicate }
 
   const { data, error } = await admin
     .from('plans')
@@ -241,10 +251,13 @@ export async function movePlan(
   // Déplacer un service vers un autre jour revient à y planifier tous ses affectés : on refuse si
   // l'un d'eux a déclaré une indisponibilité ce jour-là. Un simple changement d'heure le même jour
   // n'est pas concerné (sinon un conflit déjà signalé bloquerait toute retouche d'horaire).
-  const { data: current, error: currentError } = await admin.from('plans').select('service_date').eq('id', planId).single()
+  const { data: current, error: currentError } = await admin.from('plans').select('service_date, plan_type').eq('id', planId).single()
   if (currentError || !current) return { ok: false, error: currentError?.message ?? 'Service introuvable.' }
   const newDay = parisDay(newInstant)
   if (parisDay(current.service_date) !== newDay) {
+    const duplicate = await checkPlanDuplicates(admin, { days: [newDay], planType: planTypeOf(current.plan_type), excludeId: planId })
+    if (duplicate) return { ok: false, error: duplicate }
+
     const { data: assigned, error: assignedError } = await admin
       .from('plan_assignments')
       .select('user_id')
@@ -274,15 +287,20 @@ export async function copyPlan(
   const { admin } = await requireAdmin()
   const { data: original, error: fetchError } = await admin
     .from('plans')
-    .select('title, plan_type, team_id, notes, church_id')
+    .select('title, plan_type, team_id, team_ids, notes, church_id')
     .eq('id', planId)
     .single()
   if (fetchError || !original) return { ok: false, error: fetchError?.message ?? 'Plan introuvable.' }
+  const duplicate = await checkPlanDuplicates(admin, {
+    days: [dayOfLocal(newServiceDate)], planType: planTypeOf(original.plan_type),
+  })
+  if (duplicate) return { ok: false, error: duplicate }
   const { error } = await admin.from('plans').insert({
     title: original.title,
     service_date: parisLocalToUtcIso(newServiceDate),
     plan_type: original.plan_type,
     team_id: original.team_id,
+    team_ids: original.team_ids ?? null,
     notes: original.notes,
     church_id: original.church_id,
   })

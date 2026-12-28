@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 import { duplicatePlanToDate } from '../actions'
 
 function pad(n: number) { return String(n).padStart(2, '0') }
@@ -19,6 +19,20 @@ type Props = {
 
 export function AddPlanDateForm({ planId, currentServiceDate }: Props) {
   const [open, setOpen] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [isPending, startTransition] = useTransition()
+
+  // `onSubmit` plutôt que `action` : React 19 réinitialise les champs après une `action`, et la
+  // date saisie serait perdue au moment d'afficher le message.
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const formData = new FormData(e.currentTarget)
+    setError(null)
+    startTransition(async () => {
+      const result = await duplicatePlanToDate(formData)
+      if (result?.error) setError(result.error)
+    })
+  }
 
   return (
     <div>
@@ -31,28 +45,35 @@ export function AddPlanDateForm({ planId, currentServiceDate }: Props) {
           + Planifier une autre date
         </button>
       ) : (
-        <form action={duplicatePlanToDate} className="flex items-center gap-2 flex-wrap">
+        <form onSubmit={handleSubmit} className="flex items-center gap-2 flex-wrap">
           <input type="hidden" name="from_plan_id" value={planId} />
           <input
             name="service_date"
             type="datetime-local"
             required
             defaultValue={defaultDateTime(currentServiceDate)}
+            onChange={() => setError(null)}
             className="px-3 py-1.5 rounded-lg border border-white/30 bg-white/10 text-white font-sans text-xs focus:outline-none focus:border-white/60 placeholder:text-white/30"
           />
           <button
             type="submit"
-            className="px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white font-sans text-xs font-semibold rounded-lg transition-colors"
+            disabled={isPending}
+            className="px-3 py-1.5 bg-white/20 hover:bg-white/30 text-white font-sans text-xs font-semibold rounded-lg transition-colors disabled:opacity-50"
           >
-            Créer →
+            {isPending ? 'Création…' : 'Créer →'}
           </button>
           <button
             type="button"
-            onClick={() => setOpen(false)}
+            onClick={() => { setOpen(false); setError(null) }}
             className="text-white/40 hover:text-white/70 font-sans text-xs transition-colors"
           >
             Annuler
           </button>
+          {error && (
+            <p role="alert" className="w-full rounded-lg bg-white px-3 py-2 font-sans text-xs font-medium text-red-600">
+              {error}
+            </p>
+          )}
         </form>
       )}
     </div>
