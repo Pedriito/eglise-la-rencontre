@@ -4,10 +4,11 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
 import { revalidatePath, refresh } from 'next/cache'
-import { sendPlanAssignmentEmail, sendCancellationNotificationEmail, sendExternalGuestInvitationEmail } from '@/lib/email'
+import { sendCancellationNotificationEmail } from '@/lib/email'
 import { sendPushToUser, sendPushToUsers } from '@/lib/pushNotifications'
 import { parisLocalToUtcIso } from '@/lib/timezone'
 import { parisDay, refusalIfUnavailable, findBlockedEntries, describeBlocked } from '@/lib/availability'
+import { deliverInvitation } from './deliverInvitation'
 import { checkPlanDuplicates, dayOfLocal, planTypeOf } from '@/lib/planDuplicates'
 
 const INVITE_EXT_ID = '00000000-0000-0000-0000-000000000001'
@@ -548,83 +549,8 @@ export async function sendSingleInvitation(formData: FormData) {
   const planId = formData.get('plan_id') as string
   const returnTo = (formData.get('return_to') as string) || `/benevoles/admin/plans/${planId}`
 
-  const { data: a, error } = await admin
-    .from('plan_assignments')
-    .select('id, user_id, team_id, external_name, external_email, plans(title, service_date), positions(name), teams(name)')
-    .eq('id', assignmentId)
-    .single()
-
-  if (error || !a) redirect(withParam(returnTo, 'error', 'Assignment+introuvable'))
-
-  const plan = a.plans as any
-  const position = a.positions as any
-  const team = a.teams as any
-
-  // Invité externe
-  if (a.user_id === INVITE_EXT_ID) {
-    if (!a.external_email) redirect(withParam(returnTo, 'error', 'Email+invité+manquant'))
-    try {
-      console.log('[sendSingleInvitation] external guest email to', a.external_email, 'plan:', plan.title)
-      await sendExternalGuestInvitationEmail({
-        to: a.external_email as string,
-        guestName: a.external_name ?? 'Invité',
-        planTitle: plan.title,
-        serviceDate: plan.service_date,
-        positionName: position?.name ?? null,
-        teamName: team?.name ?? null,
-        assignmentId,
-      })
-      console.log('[sendSingleInvitation] external guest email sent OK to', a.external_email)
-      await admin.from('plan_assignments').update({ invitation_sent_at: new Date().toISOString() }).eq('id', assignmentId)
-    } catch (err: any) {
-      console.error('[sendSingleInvitation] Resend error (external):', err?.message, { email: a.external_email, assignmentId })
-      redirect(withParam(returnTo, 'error', encodeURIComponent(err?.message ?? 'Erreur envoi email')))
-    }
-    redirect(withParam(returnTo, 'sent', '1'))
-  }
-
-  // Bénévole interne
-  const [{ data: profile }, { data: authData }] = await Promise.all([
-    admin.from('profiles').select('first_name').eq('id', a.user_id).single(),
-    admin.auth.admin.getUserById(a.user_id),
-  ])
-
-  const email = authData?.user?.email
-
-  console.log('[sendSingleInvitation] assignmentId:', assignmentId, 'userId:', a.user_id, 'email:', email ?? 'INTROUVABLE')
-
-  if (!email || !plan || !profile) {
-    console.error('[sendSingleInvitation] données manquantes', { email, plan: !!plan, profile: !!profile })
-    redirect(withParam(returnTo, 'error', 'Données+manquantes'))
-  }
-
-  try {
-    console.log('[sendSingleInvitation] sending plan email to', email, 'plan:', plan.title)
-    await sendPlanAssignmentEmail({
-      to: email,
-      firstName: profile.first_name,
-      planTitle: plan.title,
-      serviceDate: plan.service_date,
-      positionName: position?.name ?? null,
-      teamName: team?.name ?? null,
-      assignmentId,
-    })
-    console.log('[sendSingleInvitation] email sent OK to', email)
-    await admin.from('plan_assignments').update({ invitation_sent_at: new Date().toISOString() }).eq('id', assignmentId)
-
-    // Notification push en complément de l'email (non-bloquant)
-    const dateStr = new Date(plan.service_date).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' })
-    sendPushToUser(a.user_id, {
-      title: `📅 ${plan.title}`,
-      body:  `Tu es planifié(e) le ${dateStr}${team?.name ? ` · ${team.name}` : ''}`,
-      url:   '/benevoles/dashboard',
-      tag:   `assignment-${assignmentId}`,
-    }).catch(() => {})
-  } catch (err: any) {
-    console.error('[sendSingleInvitation] Resend error:', err?.message, { email, assignmentId })
-    redirect(withParam(returnTo, 'error', encodeURIComponent(err?.message ?? 'Erreur envoi email')))
-  }
-
+  const result = await deliverInvitation(admin, assignmentId)
+  if (!result.ok) redirect(withParam(returnTo, 'error', encodeURIComponent(result.error)))
   redirect(withParam(returnTo, 'sent', '1'))
 }
 
