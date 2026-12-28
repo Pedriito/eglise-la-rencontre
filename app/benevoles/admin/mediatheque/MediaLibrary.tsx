@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useRef } from 'react'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
@@ -218,14 +219,14 @@ export default function MediaLibrary({ initial }: Props) {
                       </span>
                     </div>
                   </button>
-                  <button
+                  <ActionButton
                     type="button"
                     onClick={() => handleDelete(file)}
                     className="absolute top-1.5 right-1.5 w-6 h-6 flex items-center justify-center rounded-full bg-black/60 text-white text-xs opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
                     title="Supprimer"
                   >
                     ×
-                  </button>
+                  </ActionButton>
                   <div className="px-2 py-1.5">
                     <p className="text-xs text-dark/50 truncate" title={file.name}>{file.name}</p>
                   </div>
@@ -247,18 +248,14 @@ export default function MediaLibrary({ initial }: Props) {
               placeholder="culte, église, adoration, croix…"
               className="flex-1 border border-teal/20 rounded-xl px-4 py-2.5 text-sm font-sans text-dark placeholder:text-dark/30 focus:outline-none focus:border-teal/60 bg-white"
             />
-            <button
+            <ActionButton
+              pending={searching}
               type="submit"
               disabled={searching || !query.trim()}
               className="bg-teal text-white font-sans text-sm font-medium px-5 py-2.5 rounded-xl hover:bg-teal/90 disabled:opacity-40 transition-colors"
             >
-              {searching ? (
-                <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                </svg>
-              ) : 'Rechercher'}
-            </button>
+              Rechercher
+            </ActionButton>
           </form>
 
           {searchError && (
@@ -296,22 +293,15 @@ export default function MediaLibrary({ initial }: Props) {
                             ✓ Importée
                           </span>
                         ) : (
-                          <button
+                          <ActionButton
+                            busy={isImporting} inline
                             type="button"
                             onClick={() => handleImport(photo)}
                             disabled={isImporting}
                             className="text-white text-xs font-semibold bg-black/60 hover:bg-teal/80 rounded-lg px-3 py-1.5 transition-colors disabled:opacity-50"
                           >
-                            {isImporting ? (
-                              <span className="flex items-center gap-1.5">
-                                <svg className="animate-spin w-3 h-3" fill="none" viewBox="0 0 24 24">
-                                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                                </svg>
-                                Import…
-                              </span>
-                            ) : '+ Importer'}
-                          </button>
+                            {isImporting ? 'Import…' : '+ Importer'}
+                          </ActionButton>
                         )}
                       </div>
                       {/* Auteur */}

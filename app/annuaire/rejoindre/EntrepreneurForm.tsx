@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useActionState, useRef, useState } from 'react'
 import { submitEntrepreneur } from '../actions'
 import { LINK_TYPES, SECTORS } from '../constants'
@@ -404,10 +405,11 @@ export function EntrepreneurForm() {
               </p>
             )}
 
-            <button type="submit" disabled={isPending}
+            <ActionButton
+              pending={isPending} inline type="submit" disabled={isPending}
               className="w-full py-4 rounded-2xl bg-teal text-white font-sans text-sm font-semibold shadow-lg shadow-teal/20 disabled:opacity-60 transition-opacity">
               {isPending ? 'Envoi en cours…' : 'Envoyer ma fiche →'}
-            </button>
+            </ActionButton>
 
             <p className="font-sans text-[11px] text-dark/30 text-center pb-8">
               <span className="text-coral">*</span> Champs obligatoires · Ta fiche sera vérifiée avant publication

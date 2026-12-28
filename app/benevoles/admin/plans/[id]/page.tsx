@@ -1,8 +1,9 @@
+import { ActionButton } from '@/app/components/ActionButton'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { deletePlan, sendSingleInvitation } from '../actions'
-import { IconEnvelope, IconMusicalNote, IconPlay, IconProjector, IconWarning } from '@/app/benevoles/_components/Icons'
+import { IconCalendar, IconChevronLeft, IconDocument, IconEnvelope, IconMegaphone, IconMusicalNote, IconPlay, IconProjector, IconUsers, IconVideoCamera, IconWarning } from '@/app/benevoles/_components/Icons'
 import { StatusDot } from '../../../_components/StatusDot'
 import { FlashMessage } from '../../../_components/FlashMessage'
 import { AddAssignmentForm } from './AddAssignmentForm'
@@ -85,13 +86,14 @@ export default async function PlanDetailPage({
         {/* Barre supérieure */}
         <div
           className="px-4 pb-3 flex items-center justify-between"
-          style={{ paddingTop: 'max(env(safe-area-inset-top, 0px) + 12px, 52px)' }}
+          style={{ paddingTop: 'max(var(--safe-top) + 12px, 52px)' }}
         >
           <Link
             href="/benevoles/historique"
-            className="w-9 h-9 rounded-full bg-white/80 shadow-sm flex items-center justify-center text-dark/60 hover:text-dark transition-colors shrink-0"
+            aria-label="Retour"
+            className="w-11 h-11 rounded-full bg-white/80 shadow-sm flex items-center justify-center text-dark/60 hover:text-dark transition-colors shrink-0"
           >
-            <span className="font-sans text-xl leading-none -translate-x-px">‹</span>
+            <IconChevronLeft className="w-5 h-5 -translate-x-px" />
           </Link>
           <div className="flex items-center gap-2">
             <Link
@@ -121,10 +123,7 @@ export default async function PlanDetailPage({
               </p>
               <h1 className="font-display text-[2rem] font-light leading-tight">{plan.title}</h1>
               <p className="font-sans text-sm text-white/65 capitalize mt-1 flex items-center gap-1.5">
-                <svg viewBox="0 0 16 16" fill="none" className="w-3.5 h-3.5 shrink-0 opacity-70" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="2" y="3" width="12" height="11" rx="2" />
-                  <path d="M5 1v4M11 1v4M2 7h12" />
-                </svg>
+                <IconCalendar className="w-4 h-4 shrink-0 opacity-70" />
                 {dateMed} · {time}
               </p>
 
@@ -174,21 +173,23 @@ export default async function PlanDetailPage({
           {/* Chants */}
           {((planSongs as unknown[]).length > 0 || true) && (
             <div className="bg-white rounded-2xl shadow-[0_1px_4px_rgba(0,0,0,0.06)] overflow-hidden">
-              <div className="px-4 py-3 border-b border-teal/10 flex items-center justify-between bg-teal-50/50">
+              <div className="pl-4 pr-2 min-h-12 border-b border-teal/10 flex items-center justify-between bg-teal-50/50">
                 <p className="font-sans text-[10px] uppercase tracking-widest text-dark/40 font-semibold">
                   <IconMusicalNote className="w-3 h-3 inline-block mr-1 text-dark/30" />
                   Chants
                 </p>
                 {(planSongs as unknown[]).length > 0 && (
-                  <Link href={`/benevoles/admin/plans/${id}/setlist`} className="font-sans text-xs text-teal">
+                  <Link href={`/benevoles/admin/plans/${id}/setlist`} className="min-h-12 px-2 flex items-center font-sans text-sm font-medium text-teal-dark">
                     Setlist →
                   </Link>
                 )}
               </div>
               <MobileSongsList planId={id} planSongs={planSongs as any} canManage={canManage} />
-              <div className="border-t border-teal/10 px-4 py-3 bg-teal-50/20">
-                <AddSongForm planId={id} songs={allSongs as any} />
-              </div>
+              {canManage && (
+                <div className="border-t border-teal/10 p-3 bg-teal-50/20">
+                  <AddSongForm touch planId={id} songs={allSongs as any} />
+                </div>
+              )}
             </div>
           )}
 
@@ -196,6 +197,7 @@ export default async function PlanDetailPage({
           {!isRehearsal && visibleTeams.length > 0 && (
             <>
               <p className="font-sans text-[10px] uppercase tracking-widest text-dark/40 font-semibold px-1 pt-1">
+                <IconUsers className="w-3 h-3 inline-block mr-1 text-dark/30" />
                 Équipe du culte
               </p>
               {visibleTeams.map(team => {
@@ -235,7 +237,7 @@ export default async function PlanDetailPage({
                           : `${a.profiles?.first_name ?? ''} ${a.profiles?.last_name ?? ''}`
                         const canSendInvite = isInvite ? !!a.external_email : a.status === 'pending'
                         return (
-                          <div key={a.id} className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 ${isMe ? 'bg-teal/10' : 'bg-teal/5'}`}>
+                          <div key={a.id} className={`relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 ${isMe ? 'bg-teal/10' : 'bg-teal/5'}`}>
                             <StatusDot status={a.status} />
                             <div className="flex-1 min-w-0">
                               <p className={`font-sans text-sm truncate ${isMe ? 'font-semibold text-teal-dark' : 'text-dark'}`}>
@@ -245,7 +247,7 @@ export default async function PlanDetailPage({
                                 <p className="font-sans text-xs text-dark/40 mt-0.5">{a.positions.name}</p>
                               )}
                             </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="flex items-center gap-1 shrink-0 -mr-2">
                               {!isInvite && a.unavailable && (
                                 <span className="text-red-400" title="Indisponible"><IconWarning className="w-3.5 h-3.5" /></span>
                               )}
@@ -253,16 +255,17 @@ export default async function PlanDetailPage({
                                 <form action={sendSingleInvitation}>
                                   <input type="hidden" name="assignment_id" value={a.id} />
                                   <input type="hidden" name="plan_id" value={id} />
-                                  <button type="submit" title="Envoyer l'invitation" className="p-1.5 text-dark/30 hover:text-teal transition-colors">
-                                    <IconEnvelope className="w-4 h-4" />
-                                  </button>
+                                  <ActionButton type="submit" title="Envoyer l'invitation" aria-label="Envoyer l'invitation" className="w-11 h-11 -my-1 flex items-center justify-center rounded-xl text-teal hover:text-teal-dark active:bg-teal/10 transition-colors">
+                                    <IconEnvelope className="w-5 h-5" />
+                                  </ActionButton>
                                 </form>
                               )}
                               {canManage && (
                                 <RemoveAssignmentButton
                                   assignmentId={a.id}
                                   planId={id}
-                                  className="p-1.5 text-dark/20 hover:text-red-400 transition-colors font-sans text-xl leading-none disabled:opacity-40"
+                                  name={name.trim()}
+                                  className="w-11 h-11 -my-1"
                                 />
                               )}
                             </div>
@@ -320,7 +323,7 @@ export default async function PlanDetailPage({
           {/* Annonces */}
           <section className="bg-white rounded-2xl shadow-[0_1px_4px_rgba(0,0,0,0.06)] overflow-hidden">
             <div className="px-4 py-3 border-b border-teal/10 bg-teal-50/50">
-              <p className="font-sans text-[10px] uppercase tracking-widest text-dark/40 font-semibold">Annonces</p>
+              <p className="font-sans text-[10px] uppercase tracking-widest text-dark/40 font-semibold"><IconMegaphone className="w-3 h-3 inline-block mr-1 text-dark/30" />Annonces</p>
             </div>
             <div className="p-4">
               <AnnoncesSection planId={id} initial={announcements as any} initialRecurring={recurringAnnouncements as any} canManage={canManage} />
@@ -330,7 +333,7 @@ export default async function PlanDetailPage({
           {/* Prédication */}
           <section className="bg-white rounded-2xl shadow-[0_1px_4px_rgba(0,0,0,0.06)] overflow-hidden">
             <div className="px-4 py-3 border-b border-teal/10 bg-teal-50/50">
-              <p className="font-sans text-[10px] uppercase tracking-widest text-dark/40 font-semibold">Prédication</p>
+              <p className="font-sans text-[10px] uppercase tracking-widest text-dark/40 font-semibold"><IconDocument className="w-3 h-3 inline-block mr-1 text-dark/30" />Prédication</p>
             </div>
             <div className="p-4">
               <SermonSection planId={id} initial={sermons as any} canManage={canManage} />
@@ -340,7 +343,7 @@ export default async function PlanDetailPage({
           {/* Vidéos */}
           <section className="bg-white rounded-2xl shadow-[0_1px_4px_rgba(0,0,0,0.06)] overflow-hidden">
             <div className="px-4 py-3 border-b border-teal/10 bg-teal-50/50">
-              <p className="font-sans text-[10px] uppercase tracking-widest text-dark/40 font-semibold">Vidéos</p>
+              <p className="font-sans text-[10px] uppercase tracking-widest text-dark/40 font-semibold"><IconVideoCamera className="w-3 h-3 inline-block mr-1 text-dark/30" />Vidéos</p>
             </div>
             <div className="p-4">
               <VideoSection planId={id} initial={videos as any} canManage={canManage} />
@@ -351,11 +354,11 @@ export default async function PlanDetailPage({
           {noTeamAssignments.length > 0 && (
             <div className="bg-white rounded-2xl shadow-[0_1px_4px_rgba(0,0,0,0.06)] overflow-hidden">
               <div className="px-4 py-3 border-b border-teal/10 bg-teal-50/50">
-                <p className="font-sans text-[10px] uppercase tracking-widest text-dark/40 font-semibold">Sans équipe</p>
+                <p className="font-sans text-[10px] uppercase tracking-widest text-dark/40 font-semibold"><IconUsers className="w-3 h-3 inline-block mr-1 text-dark/30" />Sans équipe</p>
               </div>
               <div className="divide-y divide-teal/8">
                 {noTeamAssignments.map(a => (
-                  <div key={a.id} className="px-4 py-3 flex items-center gap-3">
+                  <div key={a.id} className="relative px-4 py-3 flex items-center gap-3">
                     <StatusDot status={a.status} />
                     <p className="font-sans text-sm text-dark font-medium flex-1 min-w-0 truncate">
                       {a.profiles?.first_name} {a.profiles?.last_name}
@@ -364,7 +367,8 @@ export default async function PlanDetailPage({
                       <RemoveAssignmentButton
                         assignmentId={a.id}
                         planId={id}
-                        className="p-1.5 text-dark/20 hover:text-red-400 transition-colors font-sans text-xl leading-none disabled:opacity-40"
+                        name={`${a.profiles?.first_name ?? ''} ${a.profiles?.last_name ?? ''}`.trim()}
+                        className="w-11 h-11 -my-1"
                       />
                     )}
                   </div>
@@ -378,9 +382,9 @@ export default async function PlanDetailPage({
             <div className="pt-2 flex justify-center">
               <form action={deletePlan}>
                 <input type="hidden" name="plan_id" value={id} />
-                <button type="submit" className="font-sans text-xs text-dark/25 hover:text-red-400 transition-colors px-4 py-2">
+                <ActionButton type="submit" className="font-sans text-xs text-dark/25 hover:text-red-400 transition-colors px-4 py-2">
                   Supprimer ce service
-                </button>
+                </ActionButton>
               </form>
             </div>
           )}

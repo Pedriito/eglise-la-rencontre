@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useEffect, useState, useTransition } from 'react'
 import Image from 'next/image'
 import { saveProjectionSettings } from './actions'
@@ -457,11 +458,12 @@ export default function ProjectionSettingsForm({ initial, mediaFiles }: Props) {
       <div className="flex items-center justify-end gap-3">
         {saveError && <span className="text-sm text-red-500 font-medium">✗ {saveError}</span>}
         {saved    && <span className="text-sm text-teal-600 font-medium">✓ Sauvegardé</span>}
-        <button type="button" onClick={handleSave} disabled={isPending}
+        <ActionButton
+          pending={isPending} inline type="button" onClick={handleSave} disabled={isPending}
           className="px-6 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 disabled:opacity-50 transition-colors"
         >
           {isPending ? 'Sauvegarde…' : 'Sauvegarder'}
-        </button>
+        </ActionButton>
       </div>
     </div>
   )

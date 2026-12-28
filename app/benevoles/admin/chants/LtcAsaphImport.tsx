@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState } from 'react'
 import { parseChordPro } from '@/lib/parseChordPro'
 
@@ -127,13 +128,14 @@ export function LtcAsaphImport({ onImport }: Props) {
                 placeholder="Titre du chant, auteur…"
                 className="flex-1 border border-teal/20 rounded-lg px-3 py-2 font-sans text-sm text-dark placeholder:text-dark/30 focus:outline-none focus:border-teal/40"
               />
-              <button
+              <ActionButton
+                pending={loading}
                 onClick={search}
                 disabled={loading || !query.trim()}
                 className="px-4 py-2 bg-teal text-white rounded-lg font-sans text-sm font-medium hover:bg-teal/90 disabled:opacity-40"
               >
-                {loading ? '…' : 'Chercher'}
-              </button>
+                Chercher
+              </ActionButton>
             </div>
 
             {/* Results */}
@@ -145,7 +147,8 @@ export function LtcAsaphImport({ onImport }: Props) {
                 <p className="font-sans text-xs text-dark/30 text-center py-8">Chargement…</p>
               )}
               {!loading && results.map(r => (
-                <button
+                <ActionButton
+                  pending={fetchingId !== null} inline
                   key={r.id}
                   onClick={() => importSong(r.id, r.title)}
                   disabled={fetchingId !== null}
@@ -162,7 +165,7 @@ export function LtcAsaphImport({ onImport }: Props) {
                   <span className="font-sans text-xs text-teal/50 shrink-0 ml-3">
                     {fetchingId === r.id ? '⏳ Import…' : 'Importer →'}
                   </span>
-                </button>
+                </ActionButton>
               ))}
             </div>
 

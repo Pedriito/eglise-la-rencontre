@@ -1,3 +1,4 @@
+import { ActionButton } from '@/app/components/ActionButton'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
@@ -76,7 +77,7 @@ export default async function BenevoleProfilePage({
 
   return (
     <div className="min-h-screen bg-teal-50">
-      <header className="bg-white border-b border-teal/20 px-4 md:px-6 pb-4" style={{ paddingTop: 'max(env(safe-area-inset-top, 0px) + 16px, 16px)' }}>
+      <header className="bg-white border-b border-teal/20 px-4 md:px-6 pb-4" style={{ paddingTop: 'max(var(--safe-top) + 16px, 16px)' }}>
         {/* Ligne 1 : retour + nom + badge */}
         <div className="flex items-center gap-3 min-w-0">
           <Link
@@ -102,12 +103,12 @@ export default async function BenevoleProfilePage({
           </Link>
           <form action={resendInvite}>
             <input type="hidden" name="user_id" value={id} />
-            <button
+            <ActionButton
               type="submit"
               className="px-3 py-1.5 rounded-lg border border-teal/30 text-teal font-sans text-xs font-medium hover:bg-teal-50 transition-colors"
             >
               <span className="inline-flex items-center gap-1.5"><IconEnvelope className="w-3.5 h-3.5" /> Renvoyer l'invitation</span>
-            </button>
+            </ActionButton>
           </form>
         </div>
       </header>

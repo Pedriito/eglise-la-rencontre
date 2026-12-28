@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState } from 'react'
 import { cancelAssignment } from '../admin/plans/actions'
 
@@ -12,12 +13,12 @@ export function CancelAssignmentButton({ assignmentId }: { assignmentId: string 
         <span className="font-sans text-xs text-dark/50">Se désister ?</span>
         <form action={cancelAssignment}>
           <input type="hidden" name="assignment_id" value={assignmentId} />
-          <button
+          <ActionButton
             type="submit"
             className="text-xs text-red-500 hover:text-red-600 font-sans font-medium transition-colors"
           >
             Confirmer
-          </button>
+          </ActionButton>
         </form>
         <button
           onClick={() => setConfirming(false)}

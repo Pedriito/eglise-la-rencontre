@@ -3,7 +3,7 @@ export default function Loading() {
     <div className="lg:hidden min-h-screen bg-sand">
       <div
         className="bg-white border-b border-teal/20 px-4 pb-3 animate-pulse"
-        style={{ paddingTop: 'max(env(safe-area-inset-top, 0px) + 16px, 16px)' }}
+        style={{ paddingTop: 'max(var(--safe-top) + 16px, 16px)' }}
       >
         <div className="flex items-center gap-4">
           <div className="w-4 h-4 bg-dark/10 rounded shrink-0" />

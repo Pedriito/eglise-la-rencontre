@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useActionState, useRef, useState } from 'react'
 import Link from 'next/link'
 import { adminUpdateEntrepreneur } from '../../actions'
@@ -279,10 +280,11 @@ export function AdminEditForm({ entrepreneur: e }: { entrepreneur: Entrepreneur 
             <p className="font-sans text-sm text-red-500 text-center bg-red-50 rounded-xl px-4 py-3">{state.error}</p>
           )}
 
-          <button type="submit" disabled={isPending}
+          <ActionButton
+            pending={isPending} inline type="submit" disabled={isPending}
             className="w-full py-4 rounded-2xl bg-teal text-white font-sans text-sm font-semibold shadow-lg shadow-teal/20 disabled:opacity-60 transition-opacity">
             {isPending ? 'Enregistrement…' : 'Enregistrer les modifications →'}
-          </button>
+          </ActionButton>
         </form>
       </div>
     </div>

@@ -1,8 +1,10 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useRef, useEffect, useTransition } from 'react'
 import Link from 'next/link'
 import { reorderPlanSongs, removePlanSong } from '../actions'
+import { IconTrash } from '@/app/benevoles/_components/Icons'
 import { PlanSongKeySelect } from './PlanSongKeySelect'
 
 type PlanSong = {
@@ -15,7 +17,8 @@ type PlanSong = {
 type Props = {
   planId: string
   planSongs: PlanSong[]
-  /** Admin ou éditeur : seuls eux peuvent changer la tonalité (l'action serveur refuse les autres). */
+  /** Admin ou éditeur : seuls eux peuvent réordonner, retirer un chant ou changer sa tonalité
+   *  (les actions serveur refusent les autres). */
   canManage?: boolean
 }
 
@@ -37,6 +40,8 @@ export function MobileSongsList({ planId, planSongs, canManage = false }: Props)
 
   const [draggingId,    setDraggingId]    = useState<string | null>(null)
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null)
+  /** Chant dont on attend la confirmation de retrait. */
+  const [confirmingId,  setConfirmingId]  = useState<string | null>(null)
 
   const rowRefs      = useRef<(HTMLDivElement | null)[]>([])
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -58,7 +63,8 @@ export function MobileSongsList({ planId, planSongs, canManage = false }: Props)
 
       const y     = e.touches[0].clientY
       const songs = optimisticRef.current
-      let newIdx  = songs.length - 1
+      // Position d'insertion : i = au-dessus de la ligne i, songs.length = en fin de liste
+      let newIdx  = songs.length
 
       for (let i = 0; i < rowRefs.current.length; i++) {
         const el = rowRefs.current[i]
@@ -74,7 +80,9 @@ export function MobileSongsList({ planId, planSongs, canManage = false }: Props)
       if (!isDraggingRef.current) return
 
       const fromIdx = optimisticRef.current.findIndex(ps => ps.id === dragIdRef.current)
-      const toIdx   = dragOverIdxRef.current
+      const dropIdx = dragOverIdxRef.current
+      // Le chant déplacé quitte sa place : ce qui le suit remonte d'un cran
+      const toIdx   = dropIdx !== null && dropIdx > fromIdx ? dropIdx - 1 : dropIdx
 
       if (fromIdx !== -1 && toIdx !== null && fromIdx !== toIdx) {
         const next       = [...optimisticRef.current]
@@ -106,6 +114,7 @@ export function MobileSongsList({ planId, planSongs, canManage = false }: Props)
   }, [planId])
 
   function handleRemove(planSongId: string) {
+    setConfirmingId(null)
     // Suppression optimiste
     const next = optimisticRef.current.filter(ps => ps.id !== planSongId)
     setOptimisticSongs(next)
@@ -123,6 +132,7 @@ export function MobileSongsList({ planId, planSongs, canManage = false }: Props)
   }
 
   function startDrag(id: string, index: number) {
+    setConfirmingId(null)
     isDraggingRef.current  = true
     dragIdRef.current      = id
     dragOverIdxRef.current = index
@@ -140,7 +150,19 @@ export function MobileSongsList({ planId, planSongs, canManage = false }: Props)
   return (
     <div ref={containerRef} className="divide-y divide-teal/8">
       {optimisticSongs.map((ps, i) => {
-        const isDragged = ps.id === draggingId
+        const isDragged    = ps.id === draggingId
+        const isConfirming = ps.id === confirmingId
+        const title = (
+          <>
+            <span className="font-sans text-xs text-dark/35 tabular-nums w-4 text-right shrink-0">{i + 1}</span>
+            <span className="min-w-0">
+              <span className="block font-sans text-[15px] text-dark font-medium leading-snug line-clamp-2">{ps.songs?.title ?? '—'}</span>
+              {!canManage && ps.key_selected && (
+                <span className="block font-sans text-xs text-dark/50 mt-0.5">Tonalité : {ps.key_selected}</span>
+              )}
+            </span>
+          </>
+        )
         return (
           <div key={ps.id}>
             {/* Indicateur de dépôt au-dessus */}
@@ -150,54 +172,71 @@ export function MobileSongsList({ planId, planSongs, canManage = false }: Props)
 
             <div
               ref={el => { rowRefs.current[i] = el }}
-              className={`px-4 py-3 flex items-center gap-2 transition-colors ${isDragged ? 'opacity-40 bg-teal/5' : ''}`}
+              className={`min-h-14 flex items-center transition-colors ${canManage ? 'pr-1.5' : 'pr-4'} ${isDragged ? 'opacity-40 bg-teal/5' : ''}`}
             >
               {/* Poignée drag */}
-              <div
-                data-drag-handle="true"
-                className="touch-none shrink-0 w-8 h-8 -ml-2 flex items-center justify-center text-dark/20 active:text-teal transition-colors"
-                onTouchStart={() => startDrag(ps.id, i)}
-              >
-                <svg className="w-4 h-4 pointer-events-none" viewBox="0 0 14 14" fill="currentColor">
-                  <rect x="2" y="2.5"  width="10" height="1.5" rx="0.75"/>
-                  <rect x="2" y="6.25" width="10" height="1.5" rx="0.75"/>
-                  <rect x="2" y="10"   width="10" height="1.5" rx="0.75"/>
-                </svg>
-              </div>
-
-              <span className="font-sans text-xs text-dark/25 tabular-nums w-4 text-right shrink-0">{i + 1}</span>
-
-              <div className="flex-1 min-w-0">
-                <p className="font-sans text-sm text-dark font-medium truncate">{ps.songs?.title ?? '—'}</p>
-                {!canManage && ps.key_selected && (
-                  <p className="font-sans text-xs text-dark/35 mt-0.5">Tonalité : {ps.key_selected}</p>
-                )}
-              </div>
-
               {canManage && (
-                <PlanSongKeySelect
-                  planId={planId}
-                  planSongId={ps.id}
-                  value={ps.key_selected}
-                  originalKey={ps.arrangements?.chord_chart_key ?? null}
-                  keysAvailable={ps.arrangements?.keys_available}
-                  onChange={key => handleKeyChange(ps.id, key)}
-                />
+                <div
+                  data-drag-handle="true"
+                  className="touch-none shrink-0 w-11 self-stretch flex items-center justify-center text-dark/30 active:text-teal transition-colors"
+                  onTouchStart={() => startDrag(ps.id, i)}
+                >
+                  <svg className="w-4 h-4 pointer-events-none" viewBox="0 0 14 14" fill="currentColor">
+                    <rect x="2" y="2.5"  width="10" height="1.5" rx="0.75"/>
+                    <rect x="2" y="6.25" width="10" height="1.5" rx="0.75"/>
+                    <rect x="2" y="10"   width="10" height="1.5" rx="0.75"/>
+                  </svg>
+                </div>
               )}
 
-              {ps.songs?.id && (
+              {/* Titre : toute la zone ouvre le chant */}
+              {ps.songs?.id ? (
                 <Link
                   href={`/benevoles/chants/${ps.songs.id}`}
-                  className="text-dark/25 hover:text-teal transition-colors font-sans text-sm shrink-0 p-1"
-                >→</Link>
+                  className={`flex-1 min-w-0 self-stretch flex items-center gap-2.5 py-2 active:bg-teal/5 transition-colors ${canManage ? 'pr-2' : 'pl-4'}`}
+                >
+                  {title}
+                </Link>
+              ) : (
+                <div className={`flex-1 min-w-0 flex items-center gap-2.5 py-2 ${canManage ? 'pr-2' : 'pl-4'}`}>{title}</div>
               )}
 
-              <button
-                onClick={() => handleRemove(ps.id)}
-                disabled={isPending}
-                className="text-dark/15 hover:text-red-400 transition-colors text-lg leading-none shrink-0 px-1 disabled:opacity-40"
-                title="Supprimer ce chant"
-              >×</button>
+              {canManage && (isConfirming ? (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingId(null)}
+                    className="h-11 px-3 rounded-xl font-sans text-sm text-dark/60 active:bg-dark/5"
+                  >Annuler</button>
+                  <ActionButton
+                    pending={isPending}
+                    type="button"
+                    onClick={() => handleRemove(ps.id)}
+                    disabled={isPending}
+                    className="h-11 px-3.5 mr-1.5 rounded-xl bg-red-50 font-sans text-sm font-semibold text-red-600 active:bg-red-100 disabled:opacity-40"
+                  >Retirer</ActionButton>
+                </div>
+              ) : (
+                <>
+                  <PlanSongKeySelect
+                    touch
+                    planId={planId}
+                    planSongId={ps.id}
+                    value={ps.key_selected}
+                    originalKey={ps.arrangements?.chord_chart_key ?? null}
+                    keysAvailable={ps.arrangements?.keys_available}
+                    onChange={key => handleKeyChange(ps.id, key)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingId(ps.id)}
+                    aria-label={`Retirer ${ps.songs?.title ?? 'ce chant'}`}
+                    className="w-11 h-11 ml-1 shrink-0 flex items-center justify-center rounded-xl text-red-500 active:bg-red-50 transition-colors"
+                  >
+                    <IconTrash className="w-5 h-5" />
+                  </button>
+                </>
+              ))}
             </div>
           </div>
         )

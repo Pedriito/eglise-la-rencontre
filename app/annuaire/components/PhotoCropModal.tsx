@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useRef, useCallback } from 'react'
 import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop'
 import 'react-image-crop/dist/ReactCrop.css'
@@ -118,13 +119,14 @@ export function PhotoCropModal({ src, onConfirm, onCancel }: Props) {
             </div>
           )}
           <div className="flex-1 flex flex-col gap-2">
-            <button
+            <ActionButton
+              pending={isProcessing} inline
               onClick={handleConfirm}
               disabled={!completedCrop || isProcessing}
               className="w-full py-3 rounded-xl bg-teal text-white font-sans text-sm font-semibold disabled:opacity-50 transition-opacity hover:bg-teal-dark"
             >
               {isProcessing ? 'Traitement…' : 'Confirmer →'}
-            </button>
+            </ActionButton>
             <button
               onClick={onCancel}
               className="w-full py-2.5 rounded-xl border border-dark/15 text-dark/50 font-sans text-sm transition-colors hover:text-dark"

@@ -90,7 +90,7 @@ export default async function SongPage({
             {typedSong.last_scheduled_date && (
               <p className="font-sans text-xs text-dark/50">
                 <span className="text-dark/30 uppercase tracking-wide text-[10px] mr-2">Dernier usage</span>
-                {new Date(typedSong.last_scheduled_date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                {new Date(typedSong.last_scheduled_date).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' })}
               </p>
             )}
             {typedSong.notes && (

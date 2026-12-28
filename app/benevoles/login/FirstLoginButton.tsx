@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
@@ -13,13 +14,14 @@ export function FirstLoginButton() {
   }
 
   return (
-    <button
+    <ActionButton
+      pending={loading} inline
       type="button"
       onClick={handleClick}
       disabled={loading}
       className="block w-full py-3 border border-teal/40 rounded-lg text-teal text-sm font-sans font-medium text-center cursor-pointer hover:bg-teal/5 transition-colors disabled:opacity-60"
     >
       {loading ? 'Chargement…' : 'Première connexion ? Créer mon mot de passe'}
-    </button>
+    </ActionButton>
   )
 }

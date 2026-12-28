@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { createPlanUnified } from './actions'
@@ -355,7 +356,8 @@ export function NouveauPlanForm({ teams, existing = [], error }: Props) {
             </p>
           )}
 
-          <button
+          <ActionButton
+            inline
             type="submit"
             disabled={!canSubmit}
             className="w-full py-3.5 rounded-2xl font-sans text-sm font-semibold text-white transition-opacity disabled:opacity-40"
@@ -371,7 +373,7 @@ export function NouveauPlanForm({ teams, existing = [], error }: Props) {
                 ? 'Créer la répétition'
                 : 'Créer le service'
             }
-          </button>
+          </ActionButton>
         </form>
       </main>
     </div>

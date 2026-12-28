@@ -9,7 +9,7 @@
  */
 export type FakeResponse<T = unknown> =
   | { data: T; error: null }
-  | { data: null; error: { message: string } }
+  | { data: null; error: { message: string; code?: string } }
 
 export function ok<T>(data: T): FakeResponse<T> {
   return { data, error: null }

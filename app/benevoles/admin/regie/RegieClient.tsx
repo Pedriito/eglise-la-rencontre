@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useEffect, useCallback, useRef } from 'react'
 
 const DEFAULT_ATEM_URL = 'http://localhost:3001'
@@ -315,7 +316,8 @@ export default function RegieClient() {
                   </p>
                 )}
               </div>
-              <button
+              <ActionButton
+                busy={loading === 'auto-start' || loading === 'auto-stop'}
                 onClick={() => autoRunning
                   ? send('/autopilote/stop', 'auto-stop')
                   : send('/autopilote/start', 'auto-start', { minTime, maxTime, cameras: activeCams, transition, useFaceDetection })
@@ -327,8 +329,8 @@ export default function RegieClient() {
                     : 'bg-amber-400 hover:bg-amber-300 text-gray-950'
                 }`}
               >
-                {loading === 'auto-start' || loading === 'auto-stop' ? '…' : autoRunning ? '⏹ Arrêter' : '▶ Lancer'}
-              </button>
+                {autoRunning ? '⏹ Arrêter' : '▶ Lancer'}
+              </ActionButton>
             </div>
 
             <div className={`space-y-3 ${autoRunning ? 'opacity-50 pointer-events-none' : ''}`}>
@@ -438,7 +440,8 @@ export default function RegieClient() {
               <p className="text-xs font-semibold text-green-400 mb-2">Preview</p>
               <div className="grid grid-cols-4 gap-3">
                 {SOURCES.map(src => (
-                  <button
+                  <ActionButton
+                    busy={loading === `prev-${src.id}`}
                     key={src.id}
                     onClick={() => send(`/preview/${src.id}`, `prev-${src.id}`)}
                     disabled={disabled || loading !== null || autoRunning}
@@ -449,7 +452,7 @@ export default function RegieClient() {
                     } disabled:opacity-40 disabled:cursor-not-allowed`}
                   >
                     {src.label}
-                  </button>
+                  </ActionButton>
                 ))}
               </div>
             </div>
@@ -458,7 +461,8 @@ export default function RegieClient() {
               <p className="text-xs font-semibold text-red-400 mb-2">Program</p>
               <div className="grid grid-cols-4 gap-3">
                 {SOURCES.map(src => (
-                  <button
+                  <ActionButton
+                    busy={loading === `prog-${src.id}`}
                     key={src.id}
                     onClick={() => send(`/program/${src.id}`, `prog-${src.id}`)}
                     disabled={disabled || loading !== null || autoRunning}
@@ -469,26 +473,28 @@ export default function RegieClient() {
                     } disabled:opacity-40 disabled:cursor-not-allowed`}
                   >
                     {src.label}
-                  </button>
+                  </ActionButton>
                 ))}
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4 pt-1">
-              <button
+              <ActionButton
+                busy={loading === 'cut'}
                 onClick={() => send('/cut', 'cut')}
                 disabled={disabled || loading !== null || autoRunning}
                 className="py-5 rounded-xl font-black text-xl tracking-widest bg-white text-gray-950 hover:bg-gray-200 transition-all disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
               >
-                {loading === 'cut' ? '…' : 'CUT'}
-              </button>
-              <button
+                CUT
+              </ActionButton>
+              <ActionButton
+                busy={loading === 'auto'}
                 onClick={() => send('/auto', 'auto')}
                 disabled={disabled || loading !== null || autoRunning}
                 className="py-5 rounded-xl font-black text-xl tracking-widest bg-amber-400 text-gray-950 hover:bg-amber-300 transition-all disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
               >
-                {loading === 'auto' ? '…' : 'AUTO'}
-              </button>
+                AUTO
+              </ActionButton>
             </div>
 
             {autoRunning && (
@@ -538,7 +544,7 @@ export default function RegieClient() {
                     <span className="font-bold text-sm w-16 shrink-0">{label}</span>
                     <div className="flex gap-1.5 flex-1">
                       {MIX_OPTIONS.map(({ value, label: optLabel, activeClass }) => (
-                        <button
+                        <ActionButton
                           key={value}
                           onClick={() => sendMixOption(key, value)}
                           disabled={disabled}
@@ -547,7 +553,7 @@ export default function RegieClient() {
                           }`}
                         >
                           {optLabel}
-                        </button>
+                        </ActionButton>
                       ))}
                     </div>
                     <span className="text-xs font-mono tabular-nums text-gray-400 w-16 text-right shrink-0">

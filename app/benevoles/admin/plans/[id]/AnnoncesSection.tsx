@@ -1,5 +1,7 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
+import { IconChevronDown, IconChevronUp, IconPencil, IconPhoto, IconPlay, IconRefresh, IconTrash } from '@/app/benevoles/_components/Icons'
 import { useState, useTransition, useRef } from 'react'
 import Image from 'next/image'
 import {
@@ -65,22 +67,23 @@ function ImagePicker({
             <button
               type="button"
               onClick={() => onChange(null)}
-              className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center hover:bg-red-600 leading-none"
+              className="absolute -top-1.5 -right-1.5 w-8 h-8 rounded-full bg-white border border-red-200 text-red-500 flex items-center justify-center active:bg-red-50"
               title="Supprimer l'image"
             >
-              ×
+              <IconTrash className="w-4 h-4" />
             </button>
           )}
         </div>
       ) : (
-        <button
+        <ActionButton
+          busy={uploading} inline
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading || disabled}
           className="flex items-center gap-2 px-3 py-1.5 border border-dashed border-teal/30 rounded-lg font-sans text-xs text-dark/50 hover:text-teal hover:border-teal/60 transition-colors disabled:opacity-40"
         >
-          {uploading ? '⏳ Envoi…' : '🖼 Ajouter une image (max 1 Mo)'}
-        </button>
+          <IconPhoto className="w-4 h-4" /> {uploading ? 'Envoi…' : 'Ajouter une image (max 1 Mo)'}
+        </ActionButton>
       )}
       <input
         ref={inputRef}
@@ -216,7 +219,7 @@ export default function AnnoncesSection({ planId, initial, initialRecurring, can
       <div className="p-4 space-y-2">
         {isRecurring && (
           <p className="font-sans text-[10px] text-amber-600 uppercase tracking-widest font-medium">
-            ♻️ Modification de l'annonce récurrente — s'applique à tous les cultes
+            <IconRefresh className="w-3 h-3 inline-block align-[-2px]" /> Modification de l'annonce récurrente — s'applique à tous les cultes
           </p>
         )}
         <input
@@ -247,13 +250,14 @@ export default function AnnoncesSection({ planId, initial, initialRecurring, can
           >
             Annuler
           </button>
-          <button
+          <ActionButton
+            pending={isPending}
             onClick={handleSaveEdit}
             disabled={(!editTitle.trim() && !editBody.trim()) || isPending}
             className="flex-1 py-1.5 rounded-lg bg-teal text-white font-sans text-xs font-medium hover:bg-teal/90 disabled:opacity-40"
           >
-            ✓ Enregistrer
-          </button>
+            Enregistrer
+          </ActionButton>
         </div>
       </div>
     )
@@ -273,7 +277,7 @@ export default function AnnoncesSection({ planId, initial, initialRecurring, can
         {editingId === item.id ? (
           <EditForm isRecurring={isRecurring} />
         ) : (
-          <div className="flex items-start gap-3 px-4 py-3">
+          <div className="flex flex-wrap lg:flex-nowrap items-start gap-x-3 px-4 py-3">
             {item.image_url && (
               <Image
                 src={item.image_url}
@@ -286,7 +290,7 @@ export default function AnnoncesSection({ planId, initial, initialRecurring, can
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-0.5">
                 {isRecurring && (
-                  <span className="text-[10px] text-amber-500 font-sans font-medium uppercase tracking-widest">♻️ récurrente</span>
+                  <span className="text-[10px] text-amber-500 font-sans font-medium uppercase tracking-widest"><IconRefresh className="w-3 h-3 inline-block align-[-2px]" /> récurrente</span>
                 )}
                 {item.title && (
                   <p className="font-sans text-xs text-teal/70 uppercase tracking-wide">{item.title}</p>
@@ -295,44 +299,47 @@ export default function AnnoncesSection({ planId, initial, initialRecurring, can
               <p className="font-sans text-sm text-dark leading-snug whitespace-pre-wrap">{item.body}</p>
               {item.video_url && (
                 <p className="font-sans text-[10px] text-blue-500/70 mt-1 flex items-center gap-1">
-                  <span>▶</span>
+                  <IconPlay className="w-3 h-3" />
                   <span>{getPlatformLabel(item.video_url) ?? 'Vidéo'}</span>
                 </p>
               )}
             </div>
             {canManage && (
-              <div className="flex items-center gap-1 shrink-0">
-                <button
+              <div className="w-full lg:w-auto flex items-center justify-end gap-1 shrink-0 -mb-2 -mr-2 lg:m-0">
+                <ActionButton
+                  pending={isPending}
                   onClick={() => handleMove(item.id, 'up', isRecurring)}
                   disabled={idx === 0 || isPending}
-                  className="w-6 h-6 flex items-center justify-center text-dark/25 hover:text-dark/60 disabled:opacity-20 transition-colors"
+                  className="w-11 h-11 lg:w-8 lg:h-8 flex items-center justify-center rounded-xl text-dark/50 hover:text-dark/70 disabled:opacity-30 transition-colors"
                   title="Monter"
                 >
-                  ▲
-                </button>
-                <button
+                  <IconChevronUp className="w-5 h-5" />
+                </ActionButton>
+                <ActionButton
+                  pending={isPending}
                   onClick={() => handleMove(item.id, 'down', isRecurring)}
                   disabled={idx === total - 1 || isPending}
-                  className="w-6 h-6 flex items-center justify-center text-dark/25 hover:text-dark/60 disabled:opacity-20 transition-colors"
+                  className="w-11 h-11 lg:w-8 lg:h-8 flex items-center justify-center rounded-xl text-dark/50 hover:text-dark/70 disabled:opacity-30 transition-colors"
                   title="Descendre"
                 >
-                  ▼
-                </button>
+                  <IconChevronDown className="w-5 h-5" />
+                </ActionButton>
                 <button
                   onClick={() => startEdit(item)}
-                  className="w-6 h-6 flex items-center justify-center text-dark/25 hover:text-teal transition-colors"
+                  className="w-11 h-11 lg:w-8 lg:h-8 flex items-center justify-center rounded-xl text-teal hover:text-teal-dark transition-colors"
                   title="Modifier"
                 >
-                  ✏️
+                  <IconPencil className="w-5 h-5" />
                 </button>
-                <button
+                <ActionButton
+                  pending={isPending}
                   onClick={() => handleDelete(item.id, isRecurring)}
                   disabled={isPending}
-                  className="w-6 h-6 flex items-center justify-center text-dark/25 hover:text-red-400 transition-colors"
+                  className="w-11 h-11 lg:w-8 lg:h-8 flex items-center justify-center rounded-xl text-red-500 hover:text-red-600 active:bg-red-50 transition-colors"
                   title="Supprimer"
                 >
-                  ×
-                </button>
+                  <IconTrash className="w-5 h-5" />
+                </ActionButton>
               </div>
             )}
           </div>
@@ -346,7 +353,7 @@ export default function AnnoncesSection({ planId, initial, initialRecurring, can
       <p className="font-sans text-xs text-dark/40 text-right -mt-1 mb-1">
         {totalCount} diapo{totalCount !== 1 ? 's' : ''}
         {recurringItems.length > 0 && (
-          <span className="ml-1 text-amber-500/70">({recurringItems.length} ♻️)</span>
+          <span className="ml-1 text-amber-500/70">({recurringItems.length} <IconRefresh className="w-3 h-3 inline-block align-[-2px]" />)</span>
         )}
       </p>
 
@@ -379,7 +386,7 @@ export default function AnnoncesSection({ planId, initial, initialRecurring, can
           <div className={`bg-white rounded-xl border p-4 space-y-2 ${newIsRecurring ? 'border-amber-300' : 'border-teal/30'}`}>
             {newIsRecurring && (
               <p className="font-sans text-[10px] text-amber-600 uppercase tracking-widest font-medium">
-                ♻️ Annonce récurrente — apparaîtra sur tous les cultes
+                <IconRefresh className="w-3 h-3 inline-block align-[-2px]" /> Annonce récurrente — apparaîtra sur tous les cultes
               </p>
             )}
             <input
@@ -415,7 +422,7 @@ export default function AnnoncesSection({ planId, initial, initialRecurring, can
                 className="w-4 h-4 rounded accent-amber-500"
               />
               <span className="font-sans text-xs text-dark/60">
-                ♻️ Annonce récurrente <span className="text-dark/35">(apparaît sur tous les cultes automatiquement)</span>
+                <IconRefresh className="w-3 h-3 inline-block align-[-2px]" /> Annonce récurrente <span className="text-dark/35">(apparaît sur tous les cultes automatiquement)</span>
               </span>
             </label>
 
@@ -430,13 +437,14 @@ export default function AnnoncesSection({ planId, initial, initialRecurring, can
               >
                 Annuler
               </button>
-              <button
+              <ActionButton
+                pending={isPending}
                 onClick={handleAdd}
                 disabled={(!newTitle.trim() && !newBody.trim()) || isPending}
                 className="flex-1 py-1.5 rounded-lg bg-teal text-white font-sans text-xs font-medium hover:bg-teal/90 disabled:opacity-40"
               >
                 + Ajouter
-              </button>
+              </ActionButton>
             </div>
           </div>
         ) : (

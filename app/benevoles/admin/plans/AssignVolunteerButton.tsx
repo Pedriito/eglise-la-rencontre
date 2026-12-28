@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { addAssignmentAsync } from './actions'
@@ -23,7 +24,8 @@ export function AssignVolunteerButton({ planId, teamId, userId, positionId, clas
 
   return (
     <div className="flex flex-col items-end gap-1 shrink-0">
-      <button
+      <ActionButton
+        pending={isPending}
         type="button"
         disabled={isPending}
         onClick={() => {
@@ -44,8 +46,8 @@ export function AssignVolunteerButton({ planId, teamId, userId, positionId, clas
         }}
         className={className}
       >
-        {isPending ? '…' : children}
-      </button>
+        {children}
+      </ActionButton>
       {error && <p className="font-sans text-[10px] text-red-500 text-right max-w-40">{error}</p>}
     </div>
   )

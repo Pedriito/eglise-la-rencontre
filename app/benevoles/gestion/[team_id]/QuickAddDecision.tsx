@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useTransition } from 'react'
 import { createDecision } from '../actions'
 
@@ -44,13 +45,14 @@ export function QuickAddDecision({ teamId }: { teamId: string }) {
         >
           + contexte
         </button>
-        <button
+        <ActionButton
+          pending={isPending}
           type="submit"
           disabled={!title.trim() || isPending}
           className="shrink-0 px-3 py-1.5 bg-amber-400 hover:bg-amber-500 disabled:opacity-40 text-white rounded-lg font-sans text-xs font-semibold transition-colors"
         >
-          {isPending ? '…' : 'Ajouter'}
-        </button>
+          Ajouter
+        </ActionButton>
       </div>
 
       {showContext && (

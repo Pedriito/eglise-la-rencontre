@@ -1,3 +1,4 @@
+import { ActionButton } from '@/app/components/ActionButton'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -56,7 +57,7 @@ export default async function ProfilPage({
       <div className="lg:hidden min-h-screen bg-teal-50">
         <div
           className="flex flex-col items-center px-5 pb-6"
-          style={{ paddingTop: 'max(env(safe-area-inset-top, 0px) + 24px, 60px)' }}
+          style={{ paddingTop: 'max(var(--safe-top) + 24px, 60px)' }}
         >
           {/* Avatar */}
           <div className="w-20 h-20 rounded-full border-2 border-teal/20 bg-teal-50 flex items-center justify-center mb-4">
@@ -165,13 +166,13 @@ export default async function ProfilPage({
                 <p className="font-sans text-[11px] text-dark/35 mt-1">Utilisé pour respecter ton rythme lors de la planification.</p>
               </div>
               {errorMsg && <p className="font-sans text-xs text-red-500">{errorMsg}</p>}
-              <button
+              <ActionButton
                 type="submit"
                 className="w-full py-3.5 text-white rounded-xl font-sans text-sm font-semibold"
                 style={{ background: 'linear-gradient(135deg, #5A9EA6, #3D7D85)' }}
               >
                 Enregistrer
-              </button>
+              </ActionButton>
             </form>
           </div>
 
@@ -197,25 +198,25 @@ export default async function ProfilPage({
                   <PasswordInput id="m_confirm_password" name="confirm_password" required autoComplete="new-password" />
                 </div>
                 {pwdErrorMsg && <p className="font-sans text-xs text-red-500">{pwdErrorMsg}</p>}
-                <button
+                <ActionButton
                   type="submit"
                   className="w-full py-3.5 text-white rounded-xl font-sans text-sm font-semibold"
                   style={{ background: 'linear-gradient(135deg, #5A9EA6, #3D7D85)' }}
                 >
                   Changer le mot de passe
-                </button>
+                </ActionButton>
               </form>
             </div>
           )}
 
           {/* Déconnexion */}
           <form action={logout}>
-            <button
+            <ActionButton
               type="submit"
               className="w-full py-3.5 bg-white rounded-2xl shadow-[0_1px_4px_rgba(0,0,0,0.06)] font-sans text-sm font-medium text-coral border border-coral/15 hover:bg-coral/5 transition-colors"
             >
               Déconnexion
-            </button>
+            </ActionButton>
           </form>
 
           <p className="text-center font-sans text-xs text-dark/25 pt-2">
@@ -286,9 +287,9 @@ export default async function ProfilPage({
               </div>
               {errorMsg && <p className="text-sm text-red-500 font-sans">{errorMsg}</p>}
               <div className="flex gap-3 pt-1">
-                <button type="submit" className="flex-1 py-3 bg-teal text-white rounded-lg font-sans text-sm font-medium hover:bg-teal-dark transition-colors">
+                <ActionButton type="submit" className="flex-1 py-3 bg-teal text-white rounded-lg font-sans text-sm font-medium hover:bg-teal-dark transition-colors">
                   {isFirstTime ? 'Enregistrer et accéder à mon espace' : 'Enregistrer'}
-                </button>
+                </ActionButton>
                 {!isFirstTime && (
                   <a href="/benevoles/dashboard" className="px-5 py-3 border border-teal/30 text-dark/60 rounded-lg font-sans text-sm hover:bg-teal-50 transition-colors">Annuler</a>
                 )}
@@ -315,14 +316,14 @@ export default async function ProfilPage({
                   <PasswordInput id="confirm_password" name="confirm_password" required autoComplete="new-password" />
                 </div>
                 {pwdErrorMsg && <p className="text-sm text-red-500 font-sans">{pwdErrorMsg}</p>}
-                <button type="submit" className="w-full py-3 bg-teal text-white rounded-lg font-sans text-sm font-medium hover:bg-teal-dark transition-colors">Changer le mot de passe</button>
+                <ActionButton type="submit" className="w-full py-3 bg-teal text-white rounded-lg font-sans text-sm font-medium hover:bg-teal-dark transition-colors">Changer le mot de passe</ActionButton>
               </form>
             </div>
           )}
 
           <div className="mt-4 text-center">
             <form action={logout}>
-              <button type="submit" className="font-sans text-sm text-dark/40 hover:text-dark transition-colors">Déconnexion</button>
+              <ActionButton type="submit" className="font-sans text-sm text-dark/40 hover:text-dark transition-colors">Déconnexion</ActionButton>
             </form>
           </div>
         </div>

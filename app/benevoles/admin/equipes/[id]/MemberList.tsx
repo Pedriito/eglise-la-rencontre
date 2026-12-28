@@ -1,5 +1,6 @@
 'use client'
 
+import { ActionButton } from '@/app/components/ActionButton'
 import { useState, useMemo } from 'react'
 import { removeTeamMember, toggleMemberPosition, updateMemberRole } from './actions'
 import { frequencyLabels } from '@/lib/labels'
@@ -62,7 +63,7 @@ export function MemberList({
                         <input type="hidden" name="team_id" value={teamId} />
                         <input type="hidden" name="user_id" value={m.user_id} />
                         <input type="hidden" name="role" value={m.role === 'leader' ? 'member' : 'leader'} />
-                        <button
+                        <ActionButton
                           type="submit"
                           title={m.role === 'leader' ? 'Rétrograder en membre' : 'Promouvoir en responsable'}
                           className={`text-xs px-2 py-0.5 rounded-full font-sans transition-colors cursor-pointer ${
@@ -72,7 +73,7 @@ export function MemberList({
                           }`}
                         >
                           {m.role === 'leader' ? 'Responsable ↓' : 'Membre ↑'}
-                        </button>
+                        </ActionButton>
                       </form>
                     ) : m.role === 'leader' ? (
                       <span className="text-xs bg-teal/10 text-teal px-2 py-0.5 rounded-full font-sans">Responsable</span>
@@ -99,12 +100,13 @@ export function MemberList({
                             <input type="hidden" name="user_id" value={m.user_id} />
                             <input type="hidden" name="position_id" value={pos.id} />
                             <input type="hidden" name="action" value={hasPos ? 'remove' : 'add'} />
-                            <button type="submit"
+                            <ActionButton
+                              type="submit"
                               className={`px-2.5 py-1 rounded-full text-xs font-sans transition-colors ${
                                 hasPos ? 'bg-teal text-white hover:bg-teal-dark' : 'bg-teal/10 text-dark/50 hover:bg-teal/20'
                               }`}>
                               {pos.name}
-                            </button>
+                            </ActionButton>
                           </form>
                         )
                       })}
@@ -116,9 +118,9 @@ export function MemberList({
                   <form action={removeTeamMember}>
                     <input type="hidden" name="team_id" value={teamId} />
                     <input type="hidden" name="user_id" value={m.user_id} />
-                    <button type="submit" className="text-xs text-dark/30 hover:text-red-400 transition-colors font-sans">
+                    <ActionButton type="submit" className="text-xs text-dark/30 hover:text-red-400 transition-colors font-sans">
                       Retirer
-                    </button>
+                    </ActionButton>
                   </form>
                 )}
               </div>
