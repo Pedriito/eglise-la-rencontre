@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { PendingResponses, type PendingResponse } from './PendingResponses'
 import { CancelAssignmentButton } from './CancelAssignmentButton'
+import { ActivityBell } from '../_components/activity/ActivityBell'
 import { PushManager } from '../_components/PushManager'
 import { PushPromptCard } from '../_components/PushPromptCard'
 import { IconBan, IconMusicalNote } from '../_components/Icons'
@@ -76,6 +77,11 @@ export default async function DashboardPage() {
     ? parisDaysUntil(nextPlan.service_date, now)
     : null
 
+  // Cloche « Activité » : admins et éditeurs responsables d'une équipe (le serveur re-vérifie).
+  const permission = profile?.permission ?? ''
+  const showActivity = ['admin', 'super_admin'].includes(permission)
+    || (permission === 'editor' && (teamMemberships ?? []).some(m => m.role === 'leader'))
+
   const todayLabel = now.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const mobileDateLabel = now.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase()
   const initials = `${profile?.first_name?.[0] ?? ''}${profile?.last_name?.[0] ?? ''}`.toUpperCase() || 'B'
@@ -105,12 +111,15 @@ export default async function DashboardPage() {
               Bonjour, {profile?.first_name}
             </h1>
           </div>
-          <Link
-            href="/benevoles/profil"
-            className="w-11 h-11 rounded-full bg-teal/15 flex items-center justify-center shrink-0 mt-2"
-          >
-            <span className="font-sans text-sm font-semibold text-teal-dark">{initials}</span>
-          </Link>
+          <div className="flex items-center gap-2.5 shrink-0 mt-2">
+            {showActivity && <ActivityBell media="(max-width: 1023px)" />}
+            <Link
+              href="/benevoles/profil"
+              className="w-11 h-11 rounded-full bg-teal/15 flex items-center justify-center shrink-0"
+            >
+              <span className="font-sans text-sm font-semibold text-teal-dark">{initials}</span>
+            </Link>
+          </div>
         </div>
 
         <div className="px-4 space-y-4 pb-6">
@@ -228,8 +237,9 @@ export default async function DashboardPage() {
             <p className="font-sans text-xs text-dark/40 uppercase tracking-widest font-medium">Mon espace</p>
             <h1 className="font-display text-2xl text-dark font-light">Tableau de bord</h1>
           </div>
-          <div className="shrink-0">
+          <div className="shrink-0 flex items-center gap-4">
             <PushManager />
+            {showActivity && <ActivityBell media="(min-width: 1024px)" />}
           </div>
         </header>
 
