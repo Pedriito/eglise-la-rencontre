@@ -635,3 +635,18 @@ describe('postes ouverts à plusieurs bénévoles (allow_multiple)', () => {
     })
   })
 })
+
+describe('getPlanDetail — équipes proposées par le crayon', () => {
+  const offered = async (plan_type: string) => {
+    const { result } = await runPlanDetail({ plan: { ...PLAN, plan_type, team_ids: ['team-coord'] } })
+    return result!.availableTeams.map(t => t.id)
+  }
+
+  it('propose TOUTES les équipes sur un culte, y compris celles qui servent aussi à la prière', async () => {
+    expect(await offered('sunday_service')).toEqual(['team-louange', 'team-prod', 'team-priere', 'team-coord'])
+  })
+
+  it('se limite aux équipes de prière sur une réunion de prière', async () => {
+    expect(await offered('prayer_meeting')).toEqual(['team-priere'])
+  })
+})

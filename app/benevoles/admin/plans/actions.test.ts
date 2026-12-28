@@ -281,11 +281,11 @@ describe('addAssignment (formulaire mobile) — indisponibilités déclarées', 
 
 describe('movePlan — déplacer un service sur le jour d’indisponibilité d’un affecté', () => {
   const assigned = (...ids: string[]) => ({ plan_assignments: [ok(ids.map(user_id => ({ user_id })))] })
-  const updates = (fake: { calls: string[] }) => fake.calls.filter(t => t === 'plans').length - 1 // −1 = la lecture de la date actuelle
+  const updates = (fake: { calls: string[] }) => fake.calls.filter(t => t === 'plans').length - 2 // −2 = date actuelle + recherche de doublon
 
   it("refuse le déplacement quand un affecté est indisponible le nouveau jour — et ne modifie rien", async () => {
     const fake = makeFakeSupabase({
-      plans: [ok({ service_date: '2026-11-01T09:00:00.000Z' })],
+      plans: [ok({ service_date: '2026-11-01T09:00:00.000Z' }), ok([])],
       ...assigned('user-1'), ...blockoutFor('user-1', '2026-11-08'), ...PAUL,
     })
     createAdminClientMock.mockReturnValue(fake)
@@ -298,7 +298,7 @@ describe('movePlan — déplacer un service sur le jour d’indisponibilité d�
 
   it("autorise le déplacement quand personne n'est indisponible ce jour-là", async () => {
     const fake = makeFakeSupabase({
-      plans: [ok({ service_date: '2026-11-01T09:00:00.000Z' }), ok(null)],
+      plans: [ok({ service_date: '2026-11-01T09:00:00.000Z' }), ok([]), ok(null)],
       ...assigned('user-1'), ...blockoutFor('user-1', '2026-11-15'),
     })
     createAdminClientMock.mockReturnValue(fake)
@@ -319,7 +319,7 @@ describe('movePlan — déplacer un service sur le jour d’indisponibilité d�
 
   it("échoue FERMÉ si la lecture des indisponibilités échoue", async () => {
     const fake = makeFakeSupabase({
-      plans: [ok({ service_date: '2026-11-01T09:00:00.000Z' })],
+      plans: [ok({ service_date: '2026-11-01T09:00:00.000Z' }), ok([])],
       ...assigned('user-1'),
       blockout_dates: [{ data: null, error: { message: 'connection reset' } }],
     })
@@ -330,7 +330,7 @@ describe('movePlan — déplacer un service sur le jour d’indisponibilité d�
   })
 
   it("un service sans affecté se déplace librement (aucune lecture d'indispo inutile)", async () => {
-    const fake = makeFakeSupabase({ plans: [ok({ service_date: '2026-11-01T09:00:00.000Z' }), ok(null)], ...assigned() })
+    const fake = makeFakeSupabase({ plans: [ok({ service_date: '2026-11-01T09:00:00.000Z' }), ok([]), ok(null)], ...assigned() })
     createAdminClientMock.mockReturnValue(fake)
 
     expect(await movePlan('plan-1', '2026-11-08T10:00')).toEqual({ ok: true })

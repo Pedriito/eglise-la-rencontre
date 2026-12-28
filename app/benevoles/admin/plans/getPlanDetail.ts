@@ -389,11 +389,15 @@ export async function getPlanDetail(
     }
   })
 
-  // Équipes disponibles pour le gestionnaire (toutes sauf prière si service normal)
+  // Équipes disponibles pour le gestionnaire : toutes, comme à la création. `is_prayer_meeting`
+  // veut dire « participe AUSSI aux réunions de prière » (Louange, Production, Prédicateurs) et ne
+  // doit donc pas les retirer d'un culte. Seule la réunion de prière se limite à ces équipes.
   const availableTeams: { id: string; name: string }[] = (
     plan.plan_type === 'prayer_meeting'
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ? allTeams.filter((t: any) => t.is_prayer_meeting)
-      : allTeams.filter((t: any) => !t.is_prayer_meeting)
+      : allTeams
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ).map((t: any) => ({ id: t.id, name: t.name }))
 
   return {
